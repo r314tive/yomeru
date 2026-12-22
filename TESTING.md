@@ -1,12 +1,10 @@
-# Building and testing Yomeru 0.1.0
+# Building and testing Yomeru 0.2.0
 
-[Source archive with tests](https://github.com/r314tive/yomeru/releases/download/v0.1.0/Yomeru-source-0.1.0.zip) · [Checksums](https://github.com/r314tive/yomeru/releases/download/v0.1.0/SHA256SUMS.txt) · [Setup](README.md)
+[Source ZIP](https://github.com/r314tive/yomeru/releases/download/v0.2.0/Yomeru-source-0.2.0.zip) · [SHA-256](https://github.com/r314tive/yomeru/releases/download/v0.2.0/SHA256SUMS.txt) · [Setup](README.md)
 
-The extension uses plain JavaScript, CSS and HTML. The packaged files in `extension/` work as-is. The single HTML edition embeds the same scripts, fonts, model and notices and runs OCR on the main thread. The Chrome extension uses a local worker.
+## Local build
 
-## Run locally
-
-Unpack the source archive and run from its root. Node.js 22+ and Python 3.10+ are sufficient for the build and unit tests. No credentials or Niconico account are needed.
+Use Node.js 22+ and Python 3.10+ from the project root. No developer account or Niconico credentials are required.
 
 ```sh
 python tools/build-ocr.py --check
@@ -14,28 +12,35 @@ python tools/build.py
 node --test tests/dictionary.test.cjs tests/lessons.test.cjs tests/ocr.test.cjs
 ```
 
-The check verifies bundled OCR files offline. Omit `--check` only if you want to download the pinned upstream inputs again. The package builder writes the extension ZIP, portable HTML and corresponding checksums to `dist/`.
+The check validates the bundled Japanese model, loader, Wasm and notices. Only omit `--check` to re-download the pinned inputs. The build writes a ZIP, an offline HTML edition and checksums to `dist/`. The extension uses a worker for recognition. The single-file edition runs recognition on the main thread and can pause briefly.
 
-## Browser tests
+## Browser checks
 
 ```sh
 python -m pip install playwright pillow
 python -m playwright install chromium
 python tests/browser.py
+python tests/lens.py
+python tests/live.py
 ```
 
-The runner creates a temporary Chromium profile, loads the extracted ZIP and checks the registered side panel and toolbar behaviour. It tests the panel document, the standalone HTML and the unpacked index with the browser context offline. It does not drive the browser toolbar or a live Niconico account.
+- **browser.py** loads the unpacked release ZIP in a temporary Chromium profile and checks the panel document, the portable file and the unpacked index with the browser context offline. It verifies all three languages, both themes, the five demo sections, navigation, keyboard controls, all 14 guides, 15 questions, bookmarks, OCR and layouts from 280 to 1280 CSS pixels. Paste and drop use synthetic events.
+- **lens.py** tests recognition of single and repeated controls, nested labels, accessible names, unrecognised and conflicting labels, private areas, keyboard and pointer selection, layout changes, cleanup and repeated starts.
+- **live.py** uses a local HTTP server bound to 127.0.0.1. It allows just that test origin in a temporary copy in place of a physical toolbar click. The real scripting API, isolated document, message sender checks and port cleanup are exercised. Checks include visible highlight pixels, a dynamic menu, language switching, rejection of an unsupported page and disconnect on Escape, tab switch and panel close.
 
-## Release checks
+## 0.2.0 scope
 
-- 18 Node tests cover 74 entries, kana, romanisation, Russian and English queries, privacy labels, six guides, practice scoring and both OCR paths.
-- 810 browser assertions passed across three launch modes in Chromium 161 on Windows. The count includes repeated assertions at different widths, in both languages and in both themes.
-- Checks include 280–1280 px layouts, Enter and Escape, bookmarks after reload, sample OCR, light and dark crops, empty and oversized images, corrupt input and manual corrections. Paste and drop use synthetic image events. No screenshot of a personal account is part of the test set.
-- An automated axe-core 4.10.3 check covered the main views in both themes with motion reduced. Keyboard and screen reader behaviour may vary.
+Windows, Chromium 161. 23 Node tests and 1,989 browser assertions in browser.py, including repetitions across modes, languages and widths. The two interaction suites above are counted separately.
 
-## Known limits
+A real Chrome toolbar gesture and the live Niconico site were not exercised. Site changes, custom controls, restricted pages, sign-in state and membership can alter results. A match is an aid to reading. It is not a guarantee of how an action behaves. For sensitive controls, use List to inspect the translation.
 
-The app explains selected labels. It does not translate whole pages or control the site. Vertical text, busy backgrounds, partial characters and small fonts can affect recognition. The offline HTML may pause briefly during the first recognition. Niconico may change its layout or offer different controls depending on the device or membership.
+The page adapter matches whole UI labels. It does not interpret text painted into a video or canvas, embedded frames or closed shadow trees. OCR accuracy depends on crop quality. Small type, vertical text and partial characters can lead to missing or incorrect matches.
 
-See **About → Sources and licences** for the public instructions used to write the guide and the licences for the bundled components.
+## Manual checks for contributors
 
+1. On a regular Niconico video page, click the toolbar icon. Run **Find controls**. Compare the labelled controls with the current page.
+2. Open player settings. Check the list again. Try repeated targets and keyboard focus in **Hints**.
+3. On a harmless navigation button, try **Pick**. Check that the term opens and the website stays in place. Exit with Esc. Never use destructive actions for testing.
+4. Switch tabs. Confirm the old highlights disappear. Repeat in your preferred language and theme.
+
+Reports in [Japanese, English or Russian](CONTRIBUTING.md) are welcome. Use synthetic examples or a tight crop of the label only.

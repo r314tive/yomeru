@@ -1,52 +1,59 @@
 # Yomeru · よめる
 
-**投稿動画** is where your videos are. **動画投稿** is how you upload one.
+**投稿動画** と **動画投稿**。同じ四文字、違う行き先。
 
-Same four characters. I wanted to know which one to click.
+One shows your uploads. The other starts a new one. Same four characters.
 
-[**Download for Chrome**](https://github.com/r314tive/yomeru/releases/download/v0.1.0/Yomeru-0.1.0.zip) · [**Single offline HTML**](https://github.com/r314tive/yomeru/releases/download/v0.1.0/Yomeru.html) · [Русский](#русский) · [日本語](#日本語)
+[**Chrome · v0.2.0**](https://github.com/r314tive/yomeru/releases/download/v0.2.0/Yomeru-0.2.0.zip)　[**Offline demo · HTML**](https://github.com/r314tive/yomeru/releases/download/v0.2.0/Yomeru.html)　[日本語](#日本語)　[English](#english)　[Русский](#русский)
 
-Yomeru is a small Japanese reading guide for Niconico. Keep it beside the video, look up a label in English or Russian and see how to read it in hiragana and romaji. If you can’t select the text, paste a cropped screenshot.
-
-![Three views of Yomeru — guides in English, a Russian watch-later walkthrough and Japanese screenshot recognition](Yomeru.png)
-
-## Try it in a minute
-
-1. Download [Yomeru.html](https://github.com/r314tive/yomeru/releases/download/v0.1.0/Yomeru.html) and open it locally in Chrome. There is nothing to install.
-2. Select **Screenshot → Try a sample → Look up labels**. Open the first two results and compare where 動画 appears.
-3. Try `watch later`, `toukou` or `非公開`. Press **Enter** to open the first result and **Esc** to go back.
-
-The dictionary has 74 entries. Six guides cover uploading, scheduling, locking a tag, finding music, saving videos and reacting to comments. Practice has 15 short questions. You can try every option without touching your account.
-
-## Chrome side panel
-
-Unzip [Yomeru-0.1.0.zip](https://github.com/r314tive/yomeru/releases/download/v0.1.0/Yomeru-0.1.0.zip) into a folder you want to keep. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked** and select the folder containing `manifest.json`. Pin Yomeru and click its icon. Use **RU** or **EN** to switch languages.
-
-Chrome 116+ on desktop. OCR requires WebAssembly SIMD. The only extension permission is `sidePanel`. Yomeru can’t read tabs or log in to Niconico. Images are processed in memory. Language, theme and bookmarks are kept locally.
-
-For best results, crop a single button or a short menu with horizontal text. You can edit the recognised characters before lookup. Unfamiliar labels can be missed. Check the original before publishing, paying or deleting anything.
-
-[See the release timer guide](Guide.png) · [Build, tests and limitations](TESTING.md) · [Report a missing label](https://github.com/r314tive/yomeru/issues)
-
-## Русский
-
-**投稿動画 — мои видео. 動画投稿 — загрузить видео.** Переставили местами две пары иероглифов, и вот ты уже загружаешь ролик, который пришёл искать.
-
-Я сделал Yomeru, чтобы постепенно научиться читать интерфейс Niconico. Можно искать по смыслу, например «выложить ролик» или «убрать комменты». Нажмите на японскую надпись, чтобы увидеть чтение и пояснение.
-
-- **Без установки.** Скачайте [Yomeru.html](https://github.com/r314tive/yomeru/releases/download/v0.1.0/Yomeru.html), откройте в браузере и выберите **RU**. Для начала попробуйте **Скриншот → Попробовать на примере**.
-- **В боковой панели Chrome.** Распакуйте [архив](https://github.com/r314tive/yomeru/releases/download/v0.1.0/Yomeru-0.1.0.zip). В `chrome://extensions` включите «Режим разработчика», нажмите «Загрузить распакованное расширение» и выберите папку с `manifest.json`. Закрепите Yomeru и нажмите на значок.
-- **Когда надпись не выделяется.** В Windows вырежьте кнопку через **Win + Shift + S**, щёлкните в панели и нажмите **Ctrl + V**. Сверьте текст с оригиналом. Скриншот остаётся на компьютере.
-
-Если не хватает кнопки, [пришлите её надпись](https://github.com/r314tive/yomeru/issues) и укажите, где она встречается. На скриншоте можно оставить только саму кнопку.
+![A sample player with a Japanese label highlighted by Yomeru and its reading and English meaning beside it.](Guide.png)
 
 ## 日本語
 
-「投稿動画」と「動画投稿」。同じ四文字でも、順番が変わると意味も変わります。
+Yomeru はニコニコ動画の非公式操作ガイドです。たとえば「コメント非表示」にカーソルを合わせると、読み方と英語・ロシア語の対訳が表示されます。海外の友人に操作を説明したいときにも使えます。
 
-Yomeru は、ニコニコ動画の画面に出てくる日本語を英語とロシア語で学べる非公式ガイドです。ボタンの画像から文字を読み取り、ひらがなとローマ字で読み方を確認できます。画像の処理はすべて端末内で行います。
+1. まずは [Yomeru.html](https://github.com/r314tive/yomeru/releases/download/v0.2.0/Yomeru.html) を保存して Chrome で開き、「サンプルで試す」で気になるボタンを押してみてください。
+2. 実際のページで使うには [ZIP](https://github.com/r314tive/yomeru/releases/download/v0.2.0/Yomeru-0.2.0.zip) を解凍し、PC 版 Chrome の `chrome://extensions` でデベロッパー モードを有効にします。「パッケージ化されていない拡張機能を読み込む」で manifest.json があるフォルダを選んでください。
+3. ニコニコのタブで Yomeru のアイコンを押し、「ページ」→「ボタンを探す」。照準アイコンで場所を確認し、「ヒント」で読み方を表示できます。「選んで調べる」では下線のある項目を一つ選べます。
 
----
+購入や削除の確認には「一覧」をお使いください。通常のクリックがそのまま反映される場合があります。画像認識も端末内で行います。画面例はテスト用です。実際のサイトでは未検証のため、[表記や訳の修正](CONTRIBUTING.md)を歓迎します。
 
-An independent project by [r314tive](https://github.com/r314tive). No affiliation with Niconico or DWANGO. OCR uses [Tesseract.js-core](https://github.com/naptha/tesseract.js-core) and [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast). Onest and Noto Sans JP ship with their font licences. Third-party notices are included in both downloads.
+## English
 
+Yomeru helps you read the Japanese controls on Niconico. Learn where a label is, what it sounds like and what happens when you press it. The original Japanese stays in place.
+
+1. **Try it first.** Download [Yomeru.html](https://github.com/r314tive/yomeru/releases/download/v0.2.0/Yomeru.html) and open it locally in Chrome. Pick **Player**, **Search**, **Chat**, **Library** or **Studio**, then select a Japanese label.
+2. **Add the panel.** Unpack the [extension ZIP](https://github.com/r314tive/yomeru/releases/download/v0.2.0/Yomeru-0.2.0.zip) into a folder you will keep. In desktop Chrome open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked** and select the folder containing manifest.json.
+3. **On Niconico**, click the Yomeru icon in the toolbar and choose **Page → Find controls**. If you switch tabs or reload, click the icon in the new tab and start again.
+
+| Mode | On the page |
+| --- | --- |
+| List | Use the target to locate a control. Press it again for the next match. |
+| Hints | Hover or focus to see a reading and translation. Clicks work normally. |
+| Pick | Select one underlined control to look it up. Esc exits. For purchases and deletion, use List. Custom controls can still activate. |
+
+**322 entries · 14 guides · 15 practice questions.** Search by Japanese text, kana, romaji, English or Russian. For a label you can’t select, paste a small crop into the panel. Check the recognised text before relying on it.
+
+![Japanese, English and Russian views of the Yomeru panel](Yomeru.png)
+
+## Русский
+
+**投稿動画** — мои видео. **動画投稿** — загрузить видео. Увидел на сайте одну из этих кнопок и забыл, какая из них какая? Наведи курсор и прочитай подсказку.
+
+1. [Без установки](https://github.com/r314tive/yomeru/releases/download/v0.2.0/Yomeru.html) можно попробовать пять учебных экранов. Скачай HTML, открой в Chrome и выбери **RU**. Попробуй найти, как убрать текст с видео или сохранить ролик на потом.
+2. Для работы на сайте распакуй [ZIP](https://github.com/r314tive/yomeru/releases/download/v0.2.0/Yomeru-0.2.0.zip) в постоянную папку. В `chrome://extensions` включи «Режим разработчика», нажми «Загрузить распакованное расширение» и выбери папку с manifest.json.
+3. На вкладке Niconico нажми значок Yomeru, затем **Страница → Найти кнопки**. В «Списке» прицел покажет место на странице. «Подсказки» работают при наведении. «Указать» открывает словарную статью по одной подчёркнутой кнопке. Нажми Esc для выхода из этого режима.
+
+Видео загружаются на самом Niconico. В справочнике можно пройти инструкцию и посмотреть перевод. Для оплаты и удаления используй режим «Список» и сверяй оригинал. Нестандартные кнопки сайта могут сработать при клике.
+
+## Coverage & privacy
+
+Desktop Chrome 116+. The extension uses `sidePanel`, [activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) and [scripting](https://developer.chrome.com/docs/extensions/reference/api/scripting). No permanent host permissions. Page lookup starts on request, on supported Niconico hosts. Stop it with **Stop** or close the panel. The offline HTML has no page access.
+
+Matching uses known controls and their accessible labels in the main document. Video subtitles, free-form comments, embedded frames and arbitrary page text are outside its scope. The examples above are local test scenes. **The integration was tested on local fixtures in Chromium. Live Niconico coverage is unverified.**
+
+Language, theme and bookmarks stay in the browser. No telemetry or translation server. Images are processed in memory using local WebAssembly SIMD. [Tesseract.js-core](https://github.com/naptha/tesseract.js-core), [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast), Onest and Noto Sans JP ship with their notices.
+
+[用語の修正 · Contribute · Исправления](CONTRIBUTING.md)　[Build & checks](TESTING.md)　[Checksums](https://github.com/r314tive/yomeru/releases/download/v0.2.0/SHA256SUMS.txt)
+
+An independent project, unaffiliated with Niconico or DWANGO.

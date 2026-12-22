@@ -1,0 +1,65 @@
+# Yomeru の辞書に協力する
+
+ニコニコで見かけたボタンの表記や読み方、英訳・ロシア語訳で気になるところがあれば、[Issues](https://github.com/r314tive/yomeru/issues) で同じ報告がないか確認してから **New issue** を選んでください。日本語だけで大丈夫です。訳が思いつかなくても、どの画面で何をするボタンか分かると助かります。
+
+**報告例**  
+表記と読み　フォロー中（ふぉろーちゅう）  
+場所　PC 版の投稿者プロフィール、名前の横  
+気になった点　ロシア語の「Мои подписки」だと、一覧を開くボタンに見えます。  
+提案　ここではすでにフォローしていることを示すので、「Вы подписаны」のほうが自然です。
+
+Issue は公開されます。画像は不要です。添付する場合はボタンだけを切り抜き、名前、アイコン、コメント、入力内容、アカウント情報が写らないようにしてください。
+
+## Contributing in English
+
+Spotted a missing label, an odd reading or a translation that changes the meaning? Search [Issues](https://github.com/r314tive/yomeru/issues) and choose **New issue** if it hasn’t come up yet. A report in one language is enough.
+
+**Example report**  
+Label and reading　フォロー中 · ふぉろーちゅう  
+Where　Desktop, next to a creator’s name on their profile  
+Problem　The Russian “Мои подписки” sounds like a link to a list.  
+Suggestion　“Вы подписаны” tells me I already follow this creator.
+
+Issues are public. Text alone is fine. If you include an image, crop it to the control itself. Leave out names, avatars, comments, form entries and account details.
+
+## Как помочь по-русски
+
+Если надписи нет в словаре, чтение вызывает сомнения или перевод сбивает с толку, поищи похожую тему в [Issues](https://github.com/r314tive/yomeru/issues). Если её ещё нет, нажми **New issue**. Можно написать по-русски. Даже без готового перевода пригодится описание того, что делает кнопка.
+
+**Пример отчёта**  
+Надпись и чтение　フォロー中 · ふぉろーちゅう  
+Где видно　На компьютере, рядом с именем в профиле автора  
+Что смутило　«Мои подписки» звучит как переход к списку.  
+Предложение　«Вы подписаны» точнее передаёт состояние кнопки в профиле.
+
+Отчёт будет виден всем. Достаточно текста. Если прикладываешь скриншот, оставь только кнопку. Убери имена, аватары, комментарии, содержимое полей и данные аккаунта.
+
+## 辞書の編集 · Editing the dictionary · Правка словаря
+
+| File | 日本語 | English | Русский |
+| --- | --- | --- | --- |
+| [terms.js](extension/terms.js) | 基本用語 | Core labels | Основные надписи |
+| [viewer-terms.js](extension/viewer-terms.js) | 検索・視聴・コメント | Search, playback, comments | Поиск, просмотр, комментарии |
+| [creator-terms.js](extension/creator-terms.js) | 投稿・管理・アカウント | Uploads, dashboard, account | Загрузка, кабинет, аккаунт |
+
+まず 3 ファイルで日本語の表記を検索し、既存の行を修正します。新しい用語は同じ分類の行を参考に 7 項目を入力してください。読みはひらがなで、長音符「ー」はそのまま残します。
+
+Search all three files for the exact Japanese label. Edit the existing row or follow a nearby entry in the same category. Keep all seven fields in order. Write the reading in hiragana, keeping ー.
+
+Сначала поищи точную японскую надпись во всех трёх файлах. Исправь существующую строку или добавь новую по образцу соседней в той же категории. Сохрани порядок семи полей. Чтение запиши хираганой, оставив знак долготы ー.
+
+| 1 · 表記 | 2 · RU | 3 · EN | 4 · RU ヒント | 5 · EN ヒント | 6 · 分類 | 7 · 読み |
+| --- | --- | --- | --- | --- | --- | --- |
+| 検索 | Поиск | Search | Введи название ролика, имя автора или тему. | Type a title, creator name or topic. | `find` | けんさく |
+
+日本語の解説も `extension/ja-terms.js` に同じ表記で追加してください。
+
+Add a Japanese explanation under the same key in `extension/ja-terms.js`.
+
+Добавь пояснение на японском под тем же ключом в `extension/ja-terms.js`.
+
+ローカルテスト · Local checks · Локальная проверка
+
+```sh
+node --test tests/dictionary.test.cjs tests/lessons.test.cjs
+```
