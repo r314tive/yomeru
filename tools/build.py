@@ -8,7 +8,8 @@ def data(rel,mime):
 rd=lambda f:(d/f).read_text(encoding='utf-8')
 header=rd('index.html')
 for icon in ('icons/48.png','icons/128.png'):header=header.replace(icon,data(icon,'image/png'))
-css=rd('ui.css')
+css=rd('ui.css')+'\n'+rd('page.css')
+header=header.replace('<link rel="stylesheet" href="page.css">','')
 for font in ('fonts/Onest.woff2','fonts/Japanese.woff2'):css=css.replace(font,data(font,'font/woff2'))
 header=header.replace('<link rel="stylesheet" href="ui.css">','<style>'+css+'</style>')
 header=re.sub(r'<script defer.*?</script>','',header)
@@ -17,7 +18,7 @@ reader=reader[:reader.index('  const folder')]+'  let queue=Promise.resolve();\n
 app=rd('app.js')
 for f in ('ocr/NOTICES.txt','ocr/TOOLCHAIN.txt','fonts/Onest.txt','fonts/Japanese.txt'):
  app=app.replace('href="'+f+'" target="_blank" rel="noopener"','download="'+f.split('/')[-1]+'" href="'+data(f,'text/plain')+'"')
-scripts=[rd(f) for f in ('terms.js','dictionary.js','lessons.js','ocr/assets.js','ocr/tesseract-core-simd-lstm.js','ocr/engine.js')]+[reader,app]
+scripts=[rd(f) for f in ('terms.js','viewer-terms.js','creator-terms.js','dictionary.js','lessons.js','routes.js','bridge.js','page.js','ja.js','ja-terms.js','ja-lessons.js','ocr/assets.js','ocr/tesseract-core-simd-lstm.js','ocr/engine.js')]+[reader,app]
 assert not any('</script' in code.lower() for code in scripts)
 blocks=''.join('<script>'+code+'</script>\n' for code in scripts)
 header=header.replace('</body>',blocks+'</body>')
@@ -27,7 +28,7 @@ files=[f for f in sorted(d.rglob('*')) if f.is_file()]
 assert not any(f.name.startswith('.') or f.suffix in {'.bak','.tmp','.log'} for f in files)
 assert not re.search(r'(?i)C:[/\\]Users',header)
 manifest=json.loads(rd('manifest.json'))
-assert manifest['permissions']==['sidePanel'] and not any(k in manifest for k in ['host_permissions','content_scripts'])
+assert manifest['permissions']==['sidePanel','activeTab','scripting'] and not any(k in manifest for k in ['host_permissions','content_scripts'])
 for rel in [*manifest['icons'].values(),manifest['side_panel']['default_path'],manifest['background']['service_worker']]:
  assert (d/rel).exists()
 name=base/("Yomeru-"+manifest['version']+".zip")
