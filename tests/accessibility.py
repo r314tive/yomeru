@@ -45,6 +45,10 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
                 for sample in range(5):
                     click(f'[data-v=ex{sample}]')
                     audit(f'sample-{sample}')
+                    if lang != 'ja':
+                        click('.demoNative')
+                        audit(f'translated-{sample}')
+                        click('.demoNative')
                 click('nav [data-v=guide]')
                 audit('guides')
                 click('.task')
