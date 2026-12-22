@@ -20,6 +20,21 @@ def check(condition, name, extra=''):
         failures.append((name,str(extra)[:180]))
     counts[name] = counts.get(name,0) + 1
 
+def button_contrast(button):
+    """Measure actual text contrast including the current hover state."""
+    return button.evaluate("""el => {
+        function luminance(css) {
+            const [r,g,b] = css.match(/[0-9.]+/g).slice(0,3).map(v=>{
+                const c = v/255;
+                return c<=0.04045 ? c/12.92 : ((c+0.055)/1.055)**2.4;
+            });
+            return 0.2126*r + 0.7152*g + 0.0722*b;
+        }
+        const s=getComputedStyle(el);
+        const a=luminance(s.color), b=luminance(s.backgroundColor);
+        return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+    }""")
+
 def fixture(name, dark=False):
     if name == 'blank':
         img = Image.new("L",(90,52), 255)
@@ -49,6 +64,7 @@ def run(c, url, mode):
         })""")
         check(result['actual']<=result['viewport']+1 and not result['bad'],'layout', (mode,label,result))
     p.goto(url)
+    p.emulate_media(reduced_motion='reduce')
     p.locator('.sandbox').wait_for()
     entry_count=p.evaluate('TERMS.length')
     guide_count=p.evaluate('LESSONS.length')
@@ -68,9 +84,30 @@ def run(c, url, mode):
         for k in range(5):
             click(pick('page','ex'+str(k)))
             fits('sample '+str(k))
+            sample = p.locator('.sampleLabels button')
+            check(sample.count() == 5, 'five example controls', k)
+            click('.demoHints')
+            sample.first.hover()
+            expect(p.locator('[data-yomeru-lens]')).to_have_count(1)
+            check(sorted(p.evaluate("YomeruLens.scan().map(t=>t.ja)"))==sorted(sample.all_inner_texts()), 'lens matches all sample controls',k)
+            sample.first.focus()
+            p.keyboard.press('Escape')
+            expect(p.locator('[data-yomeru-lens]')).to_have_count(0)
+            check(p.locator('.demoHints').get_attribute('aria-pressed') == 'false', 'escape ends demo hints')
             for n in range(5):
-                click(pick('page','word'+str(n)))
-                check(p.locator('.demoReader .jp').inner_text()==p.locator('.sampleLabels button').nth(n).inner_text(), 'sample label changes')
+                button = sample.nth(n)
+                expected_label = button.inner_text()
+                button.click()
+                check(p.locator('.demoReader .jp').inner_text() == expected_label, 'sample label changes')
+                check(button.get_attribute('aria-pressed') == 'true','example selection follows click')
+                button.hover()
+                check(button_contrast(button)>=4.5,'selected label contrast on hover',(k,n,lang))
+                pos=p.locator('.demoReader h3').bounding_box()
+                check(0<=pos['y'] and pos['y']+pos['height']<=703, 'translation visible', (k,n,lang,pos))
+            click('.openGuide')
+            wanted=['player','results','talk','save','upload'][k]
+            check(p.locator('.walk h1').inner_text()==p.evaluate('id=>LESSONS.find(l=>l.id===id)[document.documentElement.lang]',wanted), 'demo opens relevant guide', k)
+            click(pick('tab','page'))
         click('.viewTerm')
         check(p.locator('dialog .reading').is_visible(),'demo opens term')
         click('#close')
@@ -180,6 +217,16 @@ def run(c, url, mode):
     p.locator('#readout').fill('非公開')
     click('#accept')
     check(p.locator('.wordMain .jp').all_text_contents()==['非公開'],'edited OCR')
+    # Reopen synchronously while the previous dialog's close event is queued.
+    p.evaluate("""() => {
+        document.querySelector('#scan').click();
+        document.querySelector('#modal').close();
+        document.querySelector('#scan').click();
+        document.querySelector('#example').click();
+    }""")
+    p.locator('#parsed').wait_for(timeout=10000)
+    check('動画投稿' in p.locator('#readout').input_value(), 'immediate OCR reopen')
+    click('#close')
     for event in ('paste','drop'):
         p.evaluate("""([type, data])=>{
           const file = new File([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],'shot.png',{type:'image/png'});

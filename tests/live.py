@@ -85,6 +85,7 @@ def temporary_extension(folder, origin):
     # for /unsupported. The temporary host permission covers both paths.
     replacement = anchor + f"""
     if (url === "{origin}/fixture") return "watch";
+    if (url === "{origin}/search") return "find";
     """
     bridge.write_text(source.replace(anchor, replacement), encoding="utf-8")
     return ext
@@ -102,14 +103,18 @@ def expect_highlight(page, control):
         x, y = round(rect["x"]), round(rect["y"])
         w, h = round(rect["width"]), round(rect["height"])
         border = frame.crop((x - 4, y - 4, x + w + 4, y + h + 4))
-        violet = sum(count for count, (r, g, b) in border.getcolors(65536)
-                     if b > 185 and b - r > 55 and b - g > 65)
-        dark = sum(count for count, (r, g, b) in frame.getcolors(frame.width * frame.height)
-                   if r < 60 and g < 60 and 35 < b < 90 and b - g > 12)
-        if violet >= 2 * (w + h) and dark > 1200:
+        def accent_pixels(image):
+            return sum(count for count, (r, g, b) in image.getcolors(image.width * image.height)
+                       if b > 165 and b - r > 100 and b - g > 40)
+        ring = accent_pixels(border)
+        # The local page is monochrome. The card adds a solid top accent
+        # outside the ring. Exclude the dotted marks on other controls.
+        card = max((accent_pixels(frame.crop((0, top, frame.width, top + 1)))
+                    for top in range(frame.height) if not y - 5 <= top <= y + h + 5), default=0)
+        if ring >= 2 * (w + h) and card >= 75:
             return
         if time.monotonic() >= deadline:
-            raise AssertionError(f"Missing visible highlight: {rect}, ring={violet}, card={dark}")
+            raise AssertionError(f"Missing visible highlight: {rect}, ring={ring}, card={card}")
 
 
 def run(context, origin):
@@ -127,6 +132,12 @@ def run(context, origin):
     worker = context.service_workers[0] if context.service_workers else context.wait_for_event("serviceworker")
     panel = context.new_page()
     panel.goto(worker.url.rsplit("/", 1)[0] + "/index.html")
+    for path, section in [
+        ("/watch/sm1#t=30", "watch"), ("/upload#%2Fbilling", ""),
+        ("/search/demo#!/account/login?next=1", ""), ("/uploading", "home"),
+        ("/my/video/1", "manage"), ("/my/videogames", "library"),
+    ]:
+        assert panel.evaluate("path => YomeruBridge.section('https://www.nicovideo.jp' + path)", path) == section
     connect = panel.locator(".connectGo")
     expect(connect).to_be_visible()
     tab = context.new_page()
@@ -173,12 +184,47 @@ def run(context, origin):
         expect(host).to_have_count(1)
         print("PASS: highlighting, hover mode and live menu updates.", flush=True)
 
+        panel.locator('#query').fill('タグ検索')
+        result = panel.locator('.words .word').filter(has_text='タグ検索').first
+        expect(result.locator('.locate')).to_have_count(0)
+        tab.locator("#menu").click()
+        expect(result.locator('.locate')).to_have_count(1)
+        result.locator('.wordMain').click()
+        expect(panel.locator('dialog [data-a=locate]')).to_have_count(1)
+        tab.locator("#menu").click()
+        expect(panel.locator('dialog [data-a=locate]')).to_have_count(0)
+        expect(result.locator('.locate')).to_have_count(0)
+        tab.locator("#menu").click()
+        expect(panel.locator('dialog [data-a=locate]')).to_have_count(1)
+        panel.locator('#close').click()
+        expect(panel.locator('#query')).to_have_value('タグ検索')
+        panel.locator('#resetQ').click()
+        tab.locator("#menu").click()
+        expect(rows).to_have_count(4)
+        tab.evaluate("history.pushState(null,'','/search')")
+        expect(panel.locator('.liveTop .eyebrow')).to_contain_text('Поиск')
+        tab.evaluate("history.pushState(null,'','/account')")
+        expect(host).to_have_count(0)
+        expect(connect).to_be_visible()
+        tab.evaluate("history.pushState(null,'','/fixture')")
+        connect.click()
+        expect(rows).to_have_count(4)
+        mode('labels').click()
+        expect(host).to_have_count(1)
+        tab.reload()
+        expect(connect).to_be_visible()
+        expect(host).to_have_count(0)
+        expect(clicks).to_have_text("0")
+        connect.click()
+        expect(rows).to_have_count(4)
+        print("PASS: open result updates, SPA navigation and restricted route.", flush=True)
+
         mode("pick").click()
         expect(mode("pick")).to_have_attribute("aria-pressed", "true")
         tab.locator("#action span").click()
         expect(panel.locator("dialog h1")).to_have_text("動画投稿")
         expect(mode("list")).to_have_attribute("aria-pressed", "true")
-        expect(clicks).to_have_text("1")
+        expect(clicks).to_have_text("0")
         panel.locator("dialog [data-a=locate]").click()
         expect(panel.locator("dialog")).to_be_hidden()
         expect(status).to_contain_text("подсвечена")
@@ -186,7 +232,7 @@ def run(context, origin):
         expect(connect).to_be_visible()
         expect(host).to_have_count(0)
         tab.locator("#action").click()
-        expect(clicks).to_have_text("2")
+        expect(clicks).to_have_text("1")
         print("PASS: pick translation without activation, retarget, disconnect.", flush=True)
 
         connect.click()
@@ -209,6 +255,17 @@ def run(context, origin):
         expect(rows).to_have_count(0)
         print("PASS: Escape, tab switch cleanup and off-site refusal.", flush=True)
 
+        other.goto(origin + "/fixture")
+        connect.click()
+        expect(rows).to_have_count(4)
+        mode("pick").click()
+        expect(other.locator("[data-yomeru-lens]")).to_have_count(1)
+        other.close()
+        expect(connect).to_be_visible()
+        expect(rows).to_have_count(0)
+        expect(host).to_have_count(0)
+        print("PASS: closing the tracked tab clears Pick without attaching to the next tab.", flush=True)
+
         tab.bring_to_front()
         connect.click()
         expect(rows).to_have_count(4)
@@ -218,14 +275,14 @@ def run(context, origin):
         tab.locator("#action").click()
         expect(panel.locator("dialog h2")).to_have_text("Upload a video")
         panel.locator("#close").click()
-        expect(clicks).to_have_text("2")
+        expect(clicks).to_have_text("1")
         print("PASS: live language switch and English definition.", flush=True)
         mode("pick").click()
         expect(host).to_have_count(1)
         panel.close()
         expect(host).to_have_count(0)
         tab.locator("#action").click()
-        expect(clicks).to_have_text("3")
+        expect(clicks).to_have_text("2")
         print("PASS: closing the panel releases the page.", flush=True)
     except Exception:
         if not panel.is_closed():

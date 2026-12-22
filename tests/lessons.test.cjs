@@ -20,7 +20,8 @@ test('Niconico page classifier rejects unrelated, lookalike and account pages',(
     ['https://www.nicovideo.jp/my/','library'],['https://www.nicovideo.jp/','home']
   ]) assert.equal(area(url),section);
   for(const url of ['https://nicovideo.jp.example.org/watch/','https://account.nicovideo.jp/','https://www.nicovideo.jp/login',
-    'https://www.nicovideo.jp/payment/','https://www.nicovideo.jp:9999/','http://www.nicovideo.jp/','https://example.org','about:blank','file:///index.html']) assert.equal(area(url),'',url);
+    'https://www.nicovideo.jp/payment/','https://www.nicovideo.jp:9999/','http://www.nicovideo.jp/','https://example.org','about:blank','file:///index.html',
+    'https://www.nicovideo.jp/my/account/password','https://www.nicovideo.jp/%6cogin','https://www.nicovideo.jp//checkout/','https://garage.nicovideo.jp/my/billing']) assert.equal(area(url),'',url);
 });
 const tips=vm.runInNewContext(read('ja-terms.js')+';JP_TIPS');
 test('Japanese definitions cover the entire dictionary',()=>{
@@ -30,6 +31,23 @@ test('Japanese definitions cover the entire dictionary',()=>{
     assert.doesNotMatch(tips.get(row[0]),/[<>�]/u);
   }
   for(const route of LESSONS) assert.match(route.ja,/[ぁ-ヿ一-龯]/u);
+});
+
+test('Release and replacement eligibility agree across all three languages', () => {
+  const hints = label => [...terms.get(label).slice(3, 5), tips.get(label)];
+  for (const label of ['タイマー公開', 'ライブ公開', '動画を上書き修正する']) {
+    for (const hint of hints(label)) {
+      assert.match(hint, /Premium|プレミアム/u, label);
+      if (label !== '動画を上書き修正する') assert.match(hint, /18/u, label);
+    }
+  }
+  for (const label of ['非公開', '非公開にする']) {
+    for (const hint of hints(label)) assert.match(hint, /таймер|timer|タイマー/u, label);
+  }
+  const timer = LESSONS.find(lesson => lesson.id === 'timer');
+  const [, ...instructions] = timer.steps.find(([label]) => label === 'タイマー公開');
+  assert.equal(instructions.length, locales.length);
+  for (const instruction of instructions) assert.match(instruction, /30/u);
 });
 
 // Independent answer key for the original scenarios, keyed by their choices.
