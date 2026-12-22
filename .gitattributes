@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.pgm binary
+*.woff2 binary
+*.png binary
+*.webp binary
+extension/ocr/tesseract-core-simd-lstm.js -text
+extension/ocr/NOTICES.txt -text
