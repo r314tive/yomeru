@@ -6,12 +6,31 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 const read = file => readFileSync(join(__dirname, '..', 'extension', file), 'utf8');
-const boot = ['terms.js', 'dictionary.js', 'lessons.js'].map(read).join('\n;\n');
+const boot = ['terms.js','viewer-terms.js','creator-terms.js','dictionary.js','lessons.js','routes.js','bridge.js','page.js','ja.js','ja-terms.js','ja-lessons.js'].map(read).join('\n;\n');
 const { TERMS, LESSONS, QUIZ } = JSON.parse(vm.runInNewContext(
   boot + '\nJSON.stringify({TERMS, LESSONS, QUIZ})'
 ));
 const terms = new Map(TERMS.map(t => [t[0], t]));
-const locales = ['ru', 'en'];
+const locales = ['ru', 'en', 'ja'];
+const area=vm.runInNewContext(read('bridge.js')+';YomeruBridge.section',{URL});
+test('Niconico page classifier rejects unrelated, lookalike and account pages',()=>{
+  for(const [url,section] of [
+    ['https://www.nicovideo.jp/watch/sm123', 'watch'],['https://www.nicovideo.jp/tag/sample','find'],
+    ['https://www.upload.nicovideo.jp/garage/','manage'],['https://live.nicovideo.jp/','community'],
+    ['https://www.nicovideo.jp/my/','library'],['https://www.nicovideo.jp/','home']
+  ]) assert.equal(area(url),section);
+  for(const url of ['https://nicovideo.jp.example.org/watch/','https://account.nicovideo.jp/','https://www.nicovideo.jp/login',
+    'https://www.nicovideo.jp/payment/','https://www.nicovideo.jp:9999/','http://www.nicovideo.jp/','https://example.org','about:blank','file:///index.html']) assert.equal(area(url),'',url);
+});
+const tips=vm.runInNewContext(read('ja-terms.js')+';JP_TIPS');
+test('Japanese definitions cover the entire dictionary',()=>{
+  assert.equal(tips.size,TERMS.length);
+  for(const row of TERMS) {
+    assert.match(tips.get(row[0]),/[ぁ-ヿ一-龯]/u);
+    assert.doesNotMatch(tips.get(row[0]),/[<>�]/u);
+  }
+  for(const route of LESSONS) assert.match(route.ja,/[ぁ-ヿ一-龯]/u);
+});
 
 // Independent answer key for the original scenarios, keyed by their choices.
 // Either the questions or the choices can be reordered without changing a test.
@@ -27,7 +46,8 @@ const answers = [
 ];
 
 function bilingual(pair) {
-  assert.equal(pair.length, 2);
+  assert.ok([2,3].includes(pair.length));
+  if(pair.length===3) assert.match(pair[2],/[ぁ-ヿ一-龯]/u);
   assert.match(pair[0], /[а-яё]/i);
   assert.match(pair[1], /[a-z]/i);
   assert.doesNotMatch(pair[1], /[а-яё]/i);
@@ -63,7 +83,7 @@ test('Guide actions resolve to terms in both languages', () => {
 test('Practice prompts are distinct and translated, with one reviewed answer each', () => {
   const key = options => [...options].sort().join('|');
   const expected = new Map(answers.map(row => [key(row), row[0]]));
-  for (const i of [0,1]) assert.equal(new Set(QUIZ.map(item => item.q[i])).size, QUIZ.length);
+  for (const i of [0,1,2]) assert.equal(new Set(QUIZ.map(item => item.q[i])).size, QUIZ.length);
   for (const { q, options, correct, why } of QUIZ) {
     bilingual(q);
     bilingual(why);
@@ -100,7 +120,7 @@ function panel(locale) {
   vm.runInContext(boot, context);
   vm.runInContext(read('app.js'), context, { filename: 'app.js' });
   const html = () => nodes.get('#content').innerHTML;
-  const toggle = () => nodes.get('#lang').onclick();
+  const toggle = () => { const el=nodes.get('#lang'); el.value = el.value===locale?(locale==='ru'?'en':'ru'):locale;el.onchange(); };
   function click(a, v) {
     const selector = 'data-a="' + a + '"' + (v === undefined ? '' : ' data-v="' + v + '"');
     assert.ok([html(), nodes.get('#tabs').innerHTML].some(s => s.includes(selector)), selector);
@@ -112,6 +132,7 @@ function panel(locale) {
 for (const [i, locale] of locales.entries()) {
   test(locale + ' · every guide, term card, reading and explanation', () => {
     const { click, html, nodes } = panel(locale);
+    click('tab','guide');
     LESSONS.forEach((lesson, j) => {
       click('guide', j);
       assert.ok(html().includes(lesson[locale]));
@@ -119,10 +140,10 @@ for (const [i, locale] of locales.entries()) {
       for (const step of lesson.steps) {
         const row = terms.get(step[0]);
         assert.ok(html().includes(step[1 + i]));
-        assert.ok(html().includes(row[1 + i]));
+        assert.ok(html().includes(row[locale==='ja'?1:1+i]));
         click('term', TERMS.indexOf(row));
         const card = nodes.get('#body').innerHTML;
-        for (const expected of [row[0], row[6], row[1 + i], row[3 + i], lesson[locale]]) {
+        for (const expected of [row[0], row[6], row[locale==='ja'?2:1+i], locale==='ja'?tips.get(row[0]):row[3+i], lesson[locale]]) {
           assert.ok(card.includes(expected), expected);
         }
         nodes.get('#close').onclick();
@@ -151,8 +172,8 @@ for (const [i, locale] of locales.entries()) {
         assert.equal(html().includes('class="choice bad"'), !hit);
         assert.equal((html().match(/data-a="ans"[^>]*disabled/g) || []).length, 3);
         toggle();
-        assert.ok(html().includes(item.q[1 - i]));
-        assert.ok(html().includes(item.why[1 - i]));
+        assert.ok(html().includes(item.q[i===0?1:0]));
+        assert.ok(html().includes(item.why[i===0?1:0]));
         toggle();
         click('next');
       }

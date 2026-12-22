@@ -21,7 +21,7 @@ function fixture() {
     });
   }
   const ctx = vm.createContext(sandbox, {codeGeneration: {strings:false, wasm:false}});
-  for (const file of ['terms.js','dictionary.js']) {
+  for (const file of ['terms.js','viewer-terms.js','creator-terms.js','dictionary.js']) {
     const source = fs.readFileSync(path.resolve(__dirname, '../extension', file),'utf8');
     vm.runInContext(source,ctx,{filename:file, timeout:5000});
   }
@@ -89,7 +89,7 @@ test('Russian intents, inflection, case and colloquial wording',()=>{
     '動画投稿':['как выложить видео','ЗАЛИТЬ РОЛИК!','где выкладывать ролики','куда загружать видео','залить видос','загрузка видео','кнопка загрузки'],
     '投稿動画':['где мои ролики?','список загруженных роликов','мои видео'],
     '再生数':['сколько просмотров','просмотры моих видео'],
-    'コメント表示':['убрать комменты','как выключить комментарии','хочу скрыть бегущие комментарии','как отключить бегущую строку'],
+    'コメント非表示':['убрать комменты','как выключить комментарии','хочу скрыть бегущие комментарии','как отключить бегущую строку'],
     'マイリスト':['плейлисты','плейлистах','добавить в избранное'],
     '下書き':['искать черновики','в черновиках'],'下書き保存':['сохранить в черновиках'],
     'タグ':['поиск по тегам','тэги'],'タグ編集':['редактирование тегов','поменять теги'],
@@ -105,7 +105,7 @@ test('English intents and creator versus viewer controls',()=>{
   top({
     '動画投稿':['how do I upload a video?','uploading video','post video'],
     '投稿動画':['my uploads','my videos','where are my videos'],
-    '動画を削除':['delete my video'],'コメント表示':['mute comments','turn off scrolling comments'],
+    '動画を削除':['delete my video'],'コメント非表示':['mute comments','turn off scrolling comments'],
     'いいね！':['like','like video'],'ニコる':['like a comment'],
     'マイリスト':['my list','save to playlist'],'あとで見る':['save for later','watch later'],
     '下書き保存':['i want to save a draft'],'下書き':['my drafts'],
@@ -144,12 +144,19 @@ test('OCR fragments prefer the longest label, preserve order and remove duplicat
     ['► 非\u200b公\n開｜予約：公開 ×3 タイマー･公開 / 非公開',['非公開','予約公開','タイマー公開']],
     ['[非：公開]　□ 一覧非-公開　/ 予\u00ad約公開',['非公開','一覧非公開','予約公開']],
     ['□ 動画を投稿する　◉下書き保存　投稿内容を確認',['動画投稿','下書き保存','投稿内容を確認']],
-    ['コメント非表示・コメント表示・コメント',['コメント表示','コメント']],
+    ['コメント非表示・コメント表示・コメント',['コメント非表示','コメント表示','コメント']],
     ['投稿動画 00:17 / 公開設定 1/2 / 表示件数 99+',['投稿動画','公開設定']],
     ['プレビュー 99:00 ■ ?? メニュー',[]],['#?? :: 4--!!!',[]],['uploading video',[]]
   ]) {
     assert.deepEqual(labels(text),expected,text);
     if (expected.length>1) assert.deepEqual(Array.from(lookup(text),e=>e[0]),expected,text);
+  }
+});
+
+test('unknown restrictions never turn into positive actions',()=>{
+  for (const sample of ['限定公開','未公開','公開しない','公開停止','公開終了','削除しない','フォローを解除','公開を取り消す','会員限定公開','登録できません']) {
+    assert.ok(!labels(sample).some(j=>['公開','削除','フォロー','登録'].includes(j)),sample);
+    assert.ok(!['公開','削除','フォロー','登録'].includes(lookup(sample)[0]?.[0]),sample);
   }
 });
 

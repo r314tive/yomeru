@@ -49,19 +49,52 @@ def run(c, url, mode):
         })""")
         check(result['actual']<=result['viewport']+1 and not result['bad'],'layout', (mode,label,result))
     p.goto(url)
-    p.locator('.hero').wait_for()
+    p.locator('.sandbox').wait_for()
+    entry_count=p.evaluate('TERMS.length')
+    guide_count=p.evaluate('LESSONS.length')
+    upload_idx=p.evaluate("LESSONS.findIndex(l=>l.id==='upload')")
+    check(entry_count>=300 and guide_count>=14, 'catalogue coverage')
     p.evaluate('document.fonts.ready')
     check(p.title().startswith('Yomeru'), 'title')
     check(p.evaluate('document.fonts.check("17px NicoJ","公開")'), 'Japanese font')
-    for lang in ['ru','en']:
-        if p.locator('html').get_attribute('lang')!=lang:click('#lang')
+    for lang in ['ja','ru','en']:
+        if p.locator('html').get_attribute('lang')!=lang:p.locator('#lang').select_option(lang)
         check(p.locator('html').get_attribute('lang')==lang, 'language toggle',lang)
+        click(pick('tab','page'))
+        for width in [280,320,344,360,400,540,761,1040]:
+            p.set_viewport_size(dict(width=width,height=784))
+            fits(lang+' page '+str(width))
+        p.set_viewport_size(dict(width=334,height=702))
+        for k in range(5):
+            click(pick('page','ex'+str(k)))
+            fits('sample '+str(k))
+            for n in range(5):
+                click(pick('page','word'+str(n)))
+                check(p.locator('.demoReader .jp').inner_text()==p.locator('.sampleLabels button').nth(n).inner_text(), 'sample label changes')
+        click('.viewTerm')
+        check(p.locator('dialog .reading').is_visible(),'demo opens term')
+        click('#close')
         click(pick('tab','guide'))
+        for width in [340,760,761,1040]:
+            p.set_viewport_size(dict(width=width,height=620))
+            click(pick('guide',upload_idx))
+            check(p.locator('.step:visible').count()==6,'upload steps visible')
+            current='.step[aria-current="step"]'
+            check(p.locator(current+' .jp').inner_text()=='投稿動画','my uploads highlighted')
+            p.locator('.step .sub').nth(2).click()
+            check(p.locator('dialog h1').inner_text()=='動画投稿','click translation')
+            expected={'ru':'Вернуться к шагу 3','ja':'戻る · 手順 3','en':'Back to step 3'}[lang]
+            check(p.locator('dialog .next').first.inner_text()==expected,'explicit return label')
+            click('dialog .next')
+            check(p.locator(current+' button:focus .jp').inner_text()=='動画投稿','restore upload step')
+            pos=p.locator(current).bounding_box()
+            check(0<=pos['y'] and pos['y']+pos['height']<=620,'returned step in view')
+            click(pick('tab','guide'))
         for width in [280,300,322,350,356,385,421,540,650,760,761,830,960,1280]:
             p.set_viewport_size(dict(width=width,height=785))
             fits(lang+' home '+str(width))
         p.set_viewport_size(dict(width=324,height=702))
-        for i in range(6):
+        for i in range(guide_count):
             click(pick('guide',i))
             fits(lang+' guide '+str(i))
             click('.step button')
@@ -71,11 +104,11 @@ def run(c, url, mode):
             click('.back')
         click(pick('tab','words'))
         fits(lang+' dictionary')
-        for cat in ['basics','library','publish','create','manage','watch','find','all']:
+        for cat in ['basics','library','publish','create','manage','watch','find','account','community','comments','all']:
             click(pick('category',cat))
             check(p.locator('.word').count()>0,'category populated',cat)
-        check(p.locator('.word').count()==74,'entry count')
-        check(p.locator('.wordMain').count()==74,'term targets')
+        check(p.locator('.word').count()==entry_count,'entry count')
+        check(p.locator('.wordMain').count()==entry_count,'term targets')
         for query,want in [('поставить таймер','タイマー公開'),('どうがとうこう','動画投稿'),('toukou douga','投稿動画'),('非：公開','非公開'),('как выложить видео','動画投稿'),('watch later','あとで見る'),('タイマー公開','タイマー公開')]:
             p.locator('#query').fill(query)
             found=p.locator('.wordMain .jp').all_text_contents()
@@ -176,8 +209,8 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
     try:
         worker=c.service_workers[0] if c.service_workers else c.wait_for_event('serviceworker',timeout=8000)
         print('Chromium',c.browser.version)
-        check(worker.evaluate('chrome.runtime.getManifest().permissions')==['sidePanel'],'permission')
-        check(worker.evaluate('chrome.sidePanel.getPanelBehavior()')['openPanelOnActionClick'],'panel behaviour')
+        check(worker.evaluate('chrome.runtime.getManifest().permissions')==['sidePanel','activeTab','scripting'],'permission')
+        check(worker.evaluate('chrome.action.onClicked.hasListeners()'),'panel action listener')
         cfg=worker.evaluate('chrome.sidePanel.getOptions({})')
         check(cfg['enabled'] and cfg['path']=='index.html','registered side panel')
         run(c,worker.url.rsplit('/',1)[0]+'/'+cfg['path'],'extension')
