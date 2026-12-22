@@ -2,19 +2,19 @@
 <html lang="ru"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yomeru · ニコニコ動画</title>
-<link rel="icon" href="icons/48.png"><link rel="stylesheet" href="ui.css">
-<script defer src="terms.js"></script><script defer src="dictionary.js"></script><script defer src="lessons.js"></script>
-<script defer src="ocr/reader.js"></script><script defer src="app.js"></script>
+<link rel="icon" href="icons/48.png"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="page.css">
+<script defer src="terms.js"></script><script defer src="viewer-terms.js"></script><script defer src="creator-terms.js"></script><script defer src="dictionary.js"></script><script defer src="lessons.js"></script>
+<script defer src="ocr/reader.js"></script><script defer src="routes.js"></script><script defer src="bridge.js"></script><script defer src="page.js"></script><script defer src="ja.js"></script><script defer src="ja-terms.js"></script><script defer src="ja-lessons.js"></script><script defer src="app.js"></script>
 </head>
 <body><main id="root">
-<header><div class="brand"><img src="icons/128.png" width="38" height="38" alt=""><strong>Yomeru</strong><small lang="ja">よめる</small></div>
-<div class="opts"><button id="lang"></button><button id="theme"></button><button id="info"></button></div></header>
+<header><div class="brand" role="heading" aria-level="1"><img src="icons/128.png" width="38" height="38" alt=""><strong>Yomeru</strong><small lang="ja">よめる</small></div>
+<div class="opts"><select id="lang" aria-label="Language"><option value="ja" lang="ja">日本語</option><option value="en" lang="en">EN</option><option value="ru" lang="ru">RU</option></select><button id="theme"></button><button id="info"></button></div></header>
 <div id="bar"><div class="entry"><span id="glass"></span><input type="text" enterkeyhint="search" autocorrect="off" autocomplete="off" spellcheck="false" id="query" maxlength="1600"><button id="resetQ" hidden></button></div><button id="scan"></button></div>
 <nav id="tabs"></nav>
 <section id="content"></section>
 <footer id="foot"></footer>
-</main>
-<dialog id="modal"><header><b id="mTitle"></b><button id="close"></button></header><div id="body"></div></dialog>
+</main><div role="status" id="notice"></div>
+<dialog id="modal" aria-labelledby="mTitle"><header><b id="mTitle"></b><button id="close"></button></header><div id="body"></div></dialog>
 <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden>
 <noscript>Для работы справочника включи JavaScript. Enable JavaScript for the offline guide.</noscript>
 </body></html>

@@ -422,10 +422,29 @@ footer {
   overflow-wrap: anywhere;
   line-height: 1.45;
 }
-.step button.jp {
+.stepLabel {
+  display: block;
+  line-height: 1.45;
+  border-radius: 5px;
+}
+.stepLabel .jp {
   font-size: 18px;
   display: inline;
   margin: 0 8px 0 0;
+  text-decoration: underline dotted var(--soft);
+  text-underline-offset: 4px;
+}
+.stepLabel:hover .sub {
+  color: inherit;
+}
+.step[aria-current='step'] .num {
+  background: var(--violet);
+  color: var(--card);
+}
+.step[aria-current='step'] .stepLabel {
+  color: var(--violet);
+  background: var(--wash);
+  box-shadow: 0 0 0 3px var(--wash);
 }
 .step .sub {
   font-size: 14px;
@@ -916,7 +935,7 @@ dialog p {
   .step {
     gap: 9px;
   }
-  .step button.jp {
+  .stepLabel .jp {
     margin-right: 5px;
   }
 }

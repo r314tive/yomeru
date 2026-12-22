@@ -1,8 +1,8 @@
 const LESSONS = [
   {
     id: 'upload',
-    ru: 'Загрузить видео',
-    en: 'Upload a video',
+    ru: 'Как загрузить видео',
+    en: 'How to upload a video',
     steps: [
       [
         '投稿動画',
@@ -16,13 +16,13 @@ const LESSONS = [
       ],
       [
         '動画投稿',
-        'Если ролика нигде нет, начни новую загрузку.',
-        'Start a new upload only if the video is missing from both lists.',
+        'Если ролика нет в обоих списках, нажми 動画投稿 вверху справа в кабинете автора на Niconico.',
+        'If neither list has the video, click 動画投稿 at the top right of the Niconico creator dashboard.',
       ],
       [
         '動画ファイルを選択',
-        'Выбери один файл. Сверь версию и длительность.',
-        'Choose one file. Check its version and duration.',
+        'В форме Niconico нажми 動画ファイルを選択. Перед выбором файла сверь версию и длительность.',
+        'Click 動画ファイルを選択 on Niconico. Check the version and duration before choosing the file.',
       ],
       [
         'タイトル',

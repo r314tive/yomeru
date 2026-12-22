@@ -1,11 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "Yomeru • Niconico guide",
-  "version": "0.1.0",
-  "description": "Read Japanese video controls, look up labels in screenshots and practise common tasks. Offline, English and Russian.",
+  "name": "Yomeru · ニコニコ動画",
+  "version": "0.2.0",
+  "description": "Find and learn Japanese controls on Niconico. English and Russian hints, guides and offline screenshot lookup.",
   "minimum_chrome_version": "116",
   "permissions": [
-    "sidePanel"
+    "sidePanel",
+    "activeTab",
+    "scripting"
   ],
   "background": {
     "service_worker": "background.js"

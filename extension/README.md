@@ -1,35 +1,28 @@
-# Yomeru 0.1.0 · よめる
+# Yomeru · よめる　0.2.0
 
-Независимый русско-английский справочник по японским надписям Niconico. Работает локально. Для установки не нужен аккаунт на сайте.
+日本語 · English · Русский
+Unofficial guide for ニコニコ動画. [GitHub](https://github.com/r314tive/yomeru)
 
-## Установка в Chrome на компьютере
+## 日本語
 
-1. Распакуй ZIP. Сохрани папку Yomeru там, где она сможет остаться.
-2. В адресной строке Chrome открой `chrome://extensions` и включи «Режим разработчика».
-3. Нажми «Загрузить распакованное расширение». Выбери папку, где лежит `manifest.json`.
-4. В меню расширений закрепи Yomeru и нажми его значок. Откроется боковая панель. Вверху переключаются русский и английский языки.
-
-Если удобнее без установки, открой файл `index.html` в Chrome рядом с остальными файлами папки. Нужен актуальный браузер с поддержкой WebAssembly SIMD. Для боковой панели нужен Chrome 116 или новее.
-
-## За минуту
-
-- Введи «как выложить видео», 投稿 или toukou. Нажми на результат, чтобы увидеть произношение и пояснение.
-- Запомни одну пару. 投稿動画 заканчивается на «видео» и ведёт к списку. 動画投稿 заканчивается на «публикация» и открывает загрузку.
-- Выбери «Маршруты», чтобы разобрать процесс по шагам. В «Практике» можно без риска ошибаться.
-- Если надпись не выделяется, вырежи одну кнопку или короткое меню и вставь изображение в панель с помощью Ctrl+V. Подойдёт и файл PNG, JPEG, BMP или WebP. Проверь распознавание и нажми «Разобрать надписи».
-- Снимай японский текст горизонтально, по возможности на однотонном фоне. Используй фрагменты до 2,2 млн пикселей. Справочник ищет знакомые элементы интерфейса. Незнакомые фразы могут быть пропущены, а распознавание может ошибиться. Перед оплатой, удалением и публикацией сверяй исходную надпись.
-- Язык, тема и избранное остаются в локальном хранилище браузера. Поиск, снимки и ответы на вопросы не отправляются и не сохраняются приложением. Внешние ссылки в справке открываются только по твоему действию.
+1. ZIP を解凍し、フォルダを保管してください。PC 版 Chrome で `chrome://extensions` を開き、デベロッパー モードを有効にします。「パッケージ化されていない拡張機能を読み込む」から manifest.json があるフォルダを選びます。
+2. ニコニコのタブで Yomeru のアイコンを押し、「ページ」→「ボタンを探す」。照準アイコンで場所を確認できます。「ヒント」ではマウスを重ねると読み方と対訳が表示されます。クリックは通常どおり動作します。
+3. 「選んで調べる」は下線のある項目を一つ調べるモードです。購入や削除などの確認には一覧をお使いください。「終了」でガイドを止めます。デモ・用語集・クイズはログイン不要です。
 
 ## English
 
-Yomeru is an independent Russian and English guide to Japanese Niconico labels. Unzip the folder, open `chrome://extensions`, enable Developer mode, click Load unpacked and select the directory containing `manifest.json`. Pin Yomeru and click its icon. Alternatively, open index.html in Chrome and keep the folder together. Chrome 116+ supports the extension. The OCR engine needs WebAssembly SIMD.
+1. Keep the unzipped folder. In desktop Chrome open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked** and select the folder containing manifest.json.
+2. On Niconico, click the Yomeru toolbar icon, then **Page → Find controls**. Use the target to locate an item. **Hints** shows readings and translations as you hover. Clicks work normally.
+3. **Pick** looks up one underlined label. Use **List** for purchases, deletion and other sensitive controls. Select **Stop** to disconnect. The demo, dictionary and practice work without an account.
 
-Search in English, Russian, Japanese or romaji. Choose a guide or practise using the simulated questions. Paste a cropped image into the panel or choose a file. For best recognition, use one Japanese button or a short menu in horizontal text. Review the OCR result, then look up labels. This dictionary covers selected controls. Some labels vary by device and site version. Double-check critical actions on the actual site.
+## Русский
 
-## Local processing and sources
+1. Распакуй ZIP в постоянную папку. В настольном Chrome открой `chrome://extensions`, включи «Режим разработчика», нажми «Загрузить распакованное расширение» и выбери папку с manifest.json.
+2. На Niconico нажми значок Yomeru, затем «Страница» → «Найти кнопки». Прицел показывает элемент на странице. В режиме «Подсказки» наведи курсор, чтобы увидеть перевод и чтение. Нажатия работают как обычно.
+3. В режиме «Указать» выбери одну подчёркнутую надпись. Для оплаты, удаления и других важных действий используй «Список». Нажми «Отключить», чтобы закончить. Для демо, словаря и упражнений аккаунт не нужен.
 
-The only extension permission is sidePanel. There are no content scripts, host permissions, automatic page actions, account connections, analytics or remote model requests. Images are processed in memory. The app keeps language, theme and bookmarks in localStorage. It does not persist screenshots or searches. Links in the help panel are optional external resources. Open the info button for the reference list.
+## Privacy and credits
 
-The original guide code is in plain JavaScript, CSS and HTML. No build is needed for the unpacked extension. The fonts include Onest and a subset of Noto Sans JP, licensed under the SIL OFL in fonts/. The offline OCR uses Tesseract.js-core and the tessdata_fast Japanese model. The distribution notices and download locations are in ocr/NOTICES.txt.
+The extension uses sidePanel, activeTab and scripting. It runs locally on supported Niconico pages when you request it. Search, images and page matches are not stored. Only your language, theme and bookmarks persist. No remote translation, telemetry or publisher account. Some labels are unavailable or ambiguous. See About for references. The bundled OCR and font licence files are in ocr/ and fonts/.
 
-Yomeru is an independent project. It has no affiliation with Niconico or DWANGO.
+Desktop Chrome 116+ · WebAssembly SIMD for image recognition

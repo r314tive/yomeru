@@ -127,8 +127,9 @@ const yomeruDictionary = (() => {
       'скорость видео|ускорить|замедлить|быстрее|медленнее|скорость воспроизведения|speed|slow down|speed up',
     コメント:
       'коммент|комменты|комментарий|написать комментарий|комментировать|бегущая строка|comment|danmaku comments|комментировать видео|коменты|комментариев|комментариях|commenting',
-    コメント表示:
-      'убрать комменты|без комментариев|закрыть комментарии|выключить комментарии|как убрать комментарии|спрятать комменты|скрыть комментарии|отключить комменты|включить комментарии|убрать текст|текст поверх видео|убрать бегущую строку|показать комментарии|turn off comments|hide comments|turn on comments|toggle comments|disable danmaku|hide danmaku|コメント非表示|отключить комментарии|как выключить комментарии|выключить комменты|спрятать комментарии|убрать бегущие комментарии|отключить бегущую строку|выключить чат|mute comments|remove comments|disable comments|turn off scrolling comments',
+    コメント表示: 'включить комментарии|показать комментарии|текст поверх видео|turn on comments|toggle comments',
+    コメント非表示:
+      'убрать комменты|без комментариев|закрыть комментарии|выключить комментарии|как убрать комментарии|спрятать комменты|скрыть комментарии|отключить комменты|убрать текст|убрать бегущую строку|turn off comments|hide comments|disable danmaku|hide danmaku|コメント非表示|отключить комментарии|как выключить комментарии|выключить комменты|спрятать комментарии|убрать бегущие комментарии|отключить бегущую строку|выключить чат|mute comments|remove comments|disable comments|turn off scrolling comments',
     弾幕: 'даммаку|данмаку|поток комментариев|ливень комментариев|завеса|комментарии на весь экран|danmaku|danmu|wall of comments',
     NG設定:
       'черный список|фильтр|фильтр слов|заблокировать комментатора|скрыть слово|блокировка|mute|block user|block words|filter|ng settings',
@@ -276,7 +277,9 @@ const yomeruDictionary = (() => {
   // The mobile upload button includes particles absent from the desktop label.
   labelMap.set('動画を投稿する', labelMap.get('動画投稿'));
   labelMap.set('動画を投稿', labelMap.get('動画投稿'));
-  labelMap.set('コメント非表示', labelMap.get('コメント表示'));
+
+  // Do not decode the suffix of unknown visibility or negative action labels.
+  const risky = /公開|削除|購入|支払|フォロー|登録|退会|投稿する|送信|保存|キャンセル|ロック|解約|ログイン|ログアウト/u;
   const pattern = [...labelMap.keys()].sort((a, b) => b.length - a.length).join('|');
   const jpCharacter = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
   function labels(text) {
@@ -285,10 +288,24 @@ const yomeruDictionary = (() => {
       .toLowerCase()
       .replace(/[\s\p{Cf}\uFFFD□▢]+/gu, '')
       // Avoid interpreting a broken-up private status as its public suffix.
-      .replace(/(非|予約|タイマー|ライブ|すぐに)[・:._\-]+(?=公開)/gu, '$1');
+      .replace(/(非|予約|タイマー|ライブ|すぐに)[・:._\-]+(?=公開)/gu, '$1')
+      .replace(/音楽・サウンド/gu,'音楽サウンド')
+      .replace(/一般会員登録\(無料\)/gu,'一般会員登録無料');
     const found = new Set();
-    for (const match of src.matchAll(new RegExp(pattern, 'gu'))) {
-      found.add(labelMap.get(match[0]));
+    const matches=Array.from(src.matchAll(new RegExp(pattern,'gu')));
+    for (let n=0;n<matches.length;n++) {
+      const match=matches[n], token=match[0], left=match.index, right=left+token.length;
+      if(risky.test(token)){
+        const before=src.slice(0,left), after=src.slice(right);
+        const prev=matches[n-1], next=matches[n+1];
+        const alongsidePrev=prev && prev.index+prev[0].length===left;
+        const alongsideNext=next && next.index===right;
+        if(/(?:未|限定|一部|有料|禁止|不可|無効|中止|会員限定|制限|不要|再|仮)[.:・_-]*$/u.test(before) ||
+           /^(?:を|は|が|の)?(?:しない|しません|しなかった|でき|出来|解除|取り消|取消|終了|停止|中止|無効|不可|禁止|失敗|したくない|しなくて)/u.test(after)) continue;
+        if(!alongsidePrev && /[一-龯々ァ-ヺーぁ-ん]$/u.test(before) && !before.endsWith('と'))continue;
+        if(!alongsideNext && /^[一-龯々ァ-ヺーぁ-ん]/u.test(after) && !after.startsWith('と'))continue;
+      }
+      found.add(labelMap.get(token));
     }
     return [...found];
   }
@@ -335,6 +352,8 @@ const yomeruDictionary = (() => {
     const jp = jpCharacter.test(q);
     const direct = jp ? labels(raw) : [];
     if (direct.length > 1) return direct;
+    if(jp && risky.test(compact) && !direct.length && !labelMap.has(compact) &&
+       !index.some(row=>row.names.includes(compact))) return [];
     const folded = jp ? kana(compact) : shortVowels(compact);
     const rawTokens = [...new Set(words(q))].slice(0, 20);
     const phrase = rawTokens.join(' ');

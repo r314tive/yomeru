@@ -23,11 +23,14 @@
       } catch {}
     },
   };
-  let lang = storage.get('locale', navigator.language.startsWith('ru') ? 'ru' : 'en');
+  const locale = navigator.language.slice(0, 2);
+  let lang = storage.get('locale', locale);
+  if (!['ru', 'en', 'ja'].includes(lang)) lang = 'en';
   let theme = storage.get('tone', 'day'),
-    tab = 'guide',
+    tab = 'page',
     category = 'all',
     active = 0,
+    currentStep = 0,
     opened = false,
     focusWord = null,
     modalPage = '',
@@ -37,13 +40,17 @@
     right = 0,
     list = QUIZ.slice(),
     scanned = null;
-  const tx = (a, b) => (lang === 'ru' ? a : b),
-    word = (t) => t[lang === 'ru' ? 1 : 2],
-    tip = (t) => t[lang === 'ru' ? 3 : 4],
+  const tx = (a, b, c) => (lang === 'ja' ? (c ?? JA[b] ?? b) : lang === 'ru' ? a : b),
+    word = (t) => (lang === 'ja' ? t[2] + ' · ' + t[1] : t[lang === 'ru' ? 1 : 2]),
+    tip = (t) => (lang === 'ja' ? JP_TIPS.get(t[0]) || t[4] : t[lang === 'ru' ? 3 : 4]),
     tr = (p) => tx(...p);
   const idx = new Map(TERMS.map((t, i) => [t[0], i])),
     pick = (k) => TERMS[idx.get(k)];
   const paths = {
+    target: 'M12 2V7M12 17V22M2 12H7M17 12H22M20 12a8 8 0 1 1-16 0a8 8 0 0 1 16 0M12 12h.01',
+    page: 'M4 4H20V20H4ZM4 9H20M14 9V20',
+    play: 'M6 4L20 12L6 20Z',
+    refresh: 'M20 11A8 8 0 1 0 18 18M20 4V11H14',
     guide: 'M3 4H9Q12 4 12 7Q12 4 15 4H21V19H15Q12 19 12 21Q12 19 9 19H3Z M12 7V20',
     words: 'M4 5H20M4 10H20M4 15H15M4 20H13M18 14L21 17L18 20',
     quiz: 'M13 2L4 14H11L10 22L20 9H13Z',
@@ -80,6 +87,9 @@
     basics: tx('Основное', 'Basics'),
     find: tx('Поиск', 'Discovery'),
     watch: tx('Просмотр', 'Watching'),
+    comments: tx('Комментарии', 'Comments'),
+    community: tx('Сообщество', 'Community'),
+    account: tx('Аккаунт', 'Account'),
     library: tx('Библиотека', 'Library'),
     create: tx('Загрузка', 'Uploading'),
     publish: tx('Публикация', 'Publishing'),
@@ -89,11 +99,26 @@
     el.title = name;
     el.setAttribute('aria-label', name);
   }
+  const pages = createPageTools({
+    tx,
+    word,
+    tip,
+    attr,
+    ico,
+    idx,
+    pinBtn: (i) => pinBtn(i),
+    lang: () => lang,
+    root,
+    isPage: () => tab === 'page' && !box.value.trim(),
+    render,
+    openTerm: detail,
+    dialog: modal,
+  });
   function refresh() {
     document.documentElement.lang = lang;
     document.documentElement.dataset.tone = theme;
-    $('#lang').textContent = tx('EN', 'RU');
-    named($('#lang'), tx('Switch to English', 'Переключить на русский'));
+    $('#lang').value = lang;
+    named($('#lang'), tx('Язык', 'Language', '言語'));
     $('#theme').innerHTML = ico(theme === 'day' ? 'moon' : 'sun', 18);
     named($('#theme'), tx('Сменить тему', 'Switch theme'));
     $('#info').innerHTML = ico('info', 18);
@@ -103,23 +128,24 @@
     named($('#resetQ'), tx('Очистить', 'Clear'));
     $('#scan').innerHTML = ico('scan', 21) + '<span>' + tx('Скриншот', 'Screenshot') + '</span>';
     named($('#scan'), tx('Прочитать текст на картинке', 'Read text in an image'));
-    box.placeholder = tx('Как выложить видео? / 投稿', 'Upload a video / 投稿');
+    box.placeholder = tx('Поиск по смыслу или 日本語', 'Search by meaning or 日本語');
     named(box, tx('Искать по фразе или задаче', 'Find a label or task'));
     $('#close').innerHTML = ico('close');
     named($('#close'), tx('Закрыть', 'Close'));
     $('#foot').innerHTML =
       '<span>' +
       ico('lock', 13) +
-      tx('Работает офлайн', 'Works offline') +
+      tx('Перевод на устройстве', 'On-device lookup') +
       '</span><button data-a="about">' +
       tx('О словаре', 'About') +
-      ' · 0.1.0</button>';
+      ' · 0.2.0</button>';
     render();
   }
   function render() {
     const query = box.value.trim();
     $('#resetQ').hidden = !box.value;
     $('#tabs').innerHTML = Object.entries({
+      page: tx('Страница', 'Page'),
       guide: tx('Маршруты', 'Guides'),
       words: tx('Словарь', 'Dictionary'),
       quiz: tx('Практика', 'Practice'),
@@ -138,71 +164,75 @@
       .join('');
     if (query || tab === 'words') dictionary(query);
     else if (tab === 'guide') guide();
+    else if (tab === 'page') pages.paint();
     else practice();
   }
   function guide() {
     const l = LESSONS[active];
-    const sub = tx(
-      [
-        'Проверить и загрузить',
-        'Время и статус',
-        'Замок рядом с тегом',
-        'Поиск и фильтры',
-        'Очередь и плейлисты',
-        'Лайки и комментарии',
-      ],
-      [
-        'Check and upload',
-        'Time and status',
-        'The padlock icon',
-        'Search and filters',
-        'Queue and playlists',
-        'Likes and comments',
-      ],
-    );
+    const groups = new Map([
+      [1, tx('Плеер и комментарии', 'Player and comments')],
+      [4, tx('Поиск и библиотека', 'Discovery and library')],
+      [9, tx('Кабинет автора', 'Creator dashboard')],
+    ]);
+    const icons = {
+      talk: 'words',
+      player: 'play',
+      filter: 'scan',
+      results: 'find',
+      follow: 'react',
+      lists: 'save',
+      visibility: 'lock',
+      stats: 'words',
+    };
     let tasks =
       '<button data-a="guide" data-v="0" class="hero">' +
       art +
       '<span class="eyebrow">ニコニコ動画　/　01</span><h2>' +
       LESSONS[0][lang] +
       '</h2><span class="sub">' +
-      tx('С чего начать', 'Get started') +
+      tx('К первому шагу', 'Go to step 1') +
       ico('go', 16) +
       '</span></button>';
-    tasks +=
-      '<div class="set">' +
-      LESSONS.slice(1)
-        .map(
-          (item, i) =>
-            '<button data-a="guide" data-v="' +
-            (i + 1) +
-            '" class="task ' +
-            (active === i + 1 ? 'active' : '') +
-            '"><span class="glyph">' +
-            ico(item.id, 19) +
-            '</span><span>' +
-            item[lang] +
-            '<small>' +
-            sub[i + 1] +
-            '</small></span><i class="arrow">' +
-            ico('right', 15) +
-            '</i></button>',
-        )
-        .join('') +
-      '</div>';
+    tasks += LESSONS.slice(1)
+      .map((item, n) => {
+        const i = n + 1;
+        const title = groups.has(i) ? '<h3 class="group">' + groups.get(i) + '</h3>' : '';
+        return (
+          title +
+          '<button data-a="guide" data-v="' +
+          i +
+          '" class="task ' +
+          (active === i ? 'active' : '') +
+          '">' +
+          '<span class="glyph">' +
+          ico(icons[item.id] || item.id, 19) +
+          '</span><span>' +
+          item[lang] +
+          '<small class="jp" lang="ja">' +
+          item.steps[0][0] +
+          '</small></span><i class="arrow">' +
+          ico('right', 15) +
+          '</i></button>'
+        );
+      })
+      .join('');
     const steps = l.steps
       .map(
-        ([ja, ru, en], i) =>
-          '<li class="step"><span class="num">' +
+        ([ja, ru, en, jp], i) =>
+          '<li class="step"' +
+          (opened && currentStep === i ? ' aria-current="step"' : '') +
+          '><span class="num">' +
           (i + 1) +
-          '</span><div><button class="jp" lang="ja" data-a="term" data-v="' +
+          '</span><div><button class="stepLabel" data-a="term" data-v="' +
           idx.get(ja) +
-          '">' +
+          '"><span class="jp" lang="ja">' +
           ja +
-          '</button><span class="sub">' +
+          '</span><span class="sub">' +
           word(pick(ja)) +
-          '</span><p>' +
-          tx(ru, en) +
+          '</span></button>' +
+          pages.locate(idx.get(ja)) +
+          '<p>' +
+          tx(ru, en, jp) +
           '</p></div></li>',
       )
       .join('');
@@ -234,16 +264,15 @@
       tx('Все маршруты', 'All guides') +
       '</button><div class="eyebrow soft">' +
       tx('Маршрут ', 'Guide ') +
-      '0' +
-      (active + 1) +
-      ' / 0' +
+      String(active + 1).padStart(2, '0') +
+      ' / ' +
       LESSONS.length +
       '</div><h1>' +
       l[lang] +
       '</h1><div class="guidehelp">' +
       tx(
-        'Нажми на японскую надпись, чтобы узнать чтение.',
-        'Select a Japanese label to see how to read it.',
+        'Выполняй шаги на Niconico. Здесь нажми на название кнопки, чтобы узнать, как оно читается.',
+        'Follow the steps on Niconico. Select a label here to see how to read it.',
       ) +
       '</div><ol>' +
       steps +
@@ -278,6 +307,7 @@
       '</span><span class="meaning">' +
       word(t) +
       '</span></button>' +
+      pages.locate(i) +
       pinBtn(i) +
       '</div>'
     );
@@ -357,12 +387,28 @@
   }
   function detail(i) {
     focusWord = i;
-    const t = TERMS[i],
-      routes = LESSONS.map((l, j) =>
-        l.steps.some((s) => s[0] === t[0])
-          ? '<button class="next" data-a="guide" data-v="' + j + '">' + l[lang] + ico('go') + '</button>'
-          : '',
-      ).join('');
+    const t = TERMS[i];
+    const routes = LESSONS.map((l, j) => {
+      const step = l.steps.findIndex((s) => s[0] === t[0]);
+      if (step < 0) return '';
+      const inGuide = opened && tab === 'guide' && !box.value.trim() && j === active;
+      const label = inGuide
+        ? tx('Вернуться к шагу ', 'Back to step ') + (step + 1)
+        : tx('Инструкция · ', 'Guide · ') + l[lang] + tx(' · шаг ', ' · step ') + (step + 1);
+      const aria = inGuide ? label + ' · ' + l[lang] : label;
+      return (
+        '<button class="next" data-a="guide" data-v="' +
+        j +
+        '" data-step="' +
+        step +
+        '" aria-label="' +
+        attr(aria) +
+        '">' +
+        label +
+        ico('go') +
+        '</button>'
+      );
+    }).join('');
     show(
       cats()[t[5]],
       '<div class="gapline"><h1 class="jp" lang="ja">' +
@@ -378,6 +424,14 @@
         '</h2><p>' +
         tip(t) +
         '</p>' +
+        (pages.locate(i)
+          ? '<button class="next" data-a="locate" data-v="' +
+            i +
+            '">' +
+            ico('target') +
+            tx('Показать на странице', 'Show on page') +
+            '</button>'
+          : '') +
         routes,
       'term',
     );
@@ -447,7 +501,7 @@
   }
   function info() {
     show(
-      'Yomeru · 0.1.0',
+      'Yomeru · 0.2.0',
       '<h2>' +
         tx('Японский на Niconico', 'Japanese on Niconico') +
         '</h2><p>' +
@@ -457,8 +511,8 @@
         ) +
         '</p><p>' +
         tx(
-          'Содержимое вкладок недоступно расширению. Язык, тема и закладки остаются локально. Скриншоты обрабатываются в памяти. Распознавание может ошибаться. Сверяй важные действия с оригиналом.',
-          'The extension has no access to tabs. Language, theme and bookmarks stay local. Screenshots are processed in memory. OCR may make mistakes. Check the original before important actions.',
+          'В расширении кнопка «Найти кнопки» запускает поиск знакомых надписей на текущей странице Niconico. Перевод и распознавание снимков работают локально. Чтобы убрать подсказки, нажми Esc на странице. Важные действия сверяй с оригиналом.',
+          'In the extension, Find controls looks for familiar labels on the current Niconico page. Translation and screenshot recognition run locally. Press Esc on the page to turn hints off. Check important actions against the original.',
         ) +
         '</p><details><summary>' +
         tx('Как подключить в Chrome', 'Add to Chrome') +
@@ -497,6 +551,7 @@
     const key = el.dataset.a,
       v = el.dataset.v,
       i = Number(v);
+    if (key === 'page' || key === 'locate') return pages.perform(key, v);
     if (key === 'term') return detail(i);
     if (key === 'pin') {
       const name = TERMS[i][0];
@@ -523,6 +578,7 @@
       clear();
       tab = 'guide';
       active = i;
+      currentStep = Number(el.dataset.step ?? 0);
       opened = true;
     }
     if (key === 'back') opened = false;
@@ -549,7 +605,18 @@
     if (key === 'tab') document.querySelector('#tabs [aria-pressed="true"]')?.focus();
     if (key === 'category') root.querySelector('.chips [aria-pressed="true"]')?.focus();
     if (key === 'back') root.querySelector('.tasklist [data-v="' + active + '"]')?.focus();
-    if (key === 'guide') root.querySelector('.step button')?.focus({ preventScroll: true });
+    if (key === 'guide') {
+      const step = root.querySelector('.step[aria-current="step"]');
+      step?.querySelector('button')?.focus({ preventScroll: true });
+      if (
+        step &&
+        (el.hasAttribute('data-step') ||
+          step.getBoundingClientRect().bottom > innerHeight ||
+          matchMedia('(min-width: 761px)').matches)
+      ) {
+        step.scrollIntoView({ block: 'center' });
+      }
+    }
   });
   box.addEventListener('input', () => {
     scanned = null;
@@ -560,9 +627,10 @@
     render();
     box.focus();
   };
-  $('#lang').onclick = () => {
-    lang = tx('en', 'ru');
+  $('#lang').onchange = () => {
+    lang = $('#lang').value;
     storage.set('locale', lang);
+    pages.language();
     refresh();
   };
   $('#theme').onclick = () => {
@@ -575,6 +643,7 @@
   document.addEventListener('keydown', (e) => {
     if (modal.open) return;
     if (e.key === 'Escape') {
+      if (document.activeElement === $('#lang')) return;
       if (box.value) $('#resetQ').click();
       else if (tab === 'guide' && opened) root.querySelector('.back')?.click();
     }
@@ -582,7 +651,14 @@
       e.preventDefault();
       root.querySelector('.wordMain')?.click();
     }
-    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && document.activeElement !== box) {
+    if (
+      e.key === '/' &&
+      document.activeElement !== $('#lang') &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      document.activeElement !== box
+    ) {
       e.preventDefault();
       box.focus();
     }
