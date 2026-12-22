@@ -17,9 +17,9 @@ header=re.sub(r'<script defer.*?</script>','',header)
 reader=rd('ocr/reader.js')
 reader=reader[:reader.index('  const folder')]+'  let queue=Promise.resolve();\n  const recognize = data => window.yomeruRecognize(data);\n'+reader[reader.index('  window.YomeruOCR'):]
 app=rd('trainer.js')+'\n;\n'+rd('app.js')
-for f in ('ocr/NOTICES.txt','ocr/TOOLCHAIN.txt','fonts/Onest.txt','fonts/Japanese.txt'):
+for f in ('ocr/NOTICES.txt','ocr/TOOLCHAIN.txt','fonts/Onest.txt','fonts/Japanese.txt','IPADIC.txt'):
  app=app.replace('href="'+f+'" target="_blank" rel="noopener"','download="'+f.split('/')[-1]+'" href="'+data(f,'text/plain')+'"')
-scripts=[rd(f) for f in ('terms.js','viewer-terms.js','creator-terms.js','dictionary.js','lessons.js','routes.js','bridge.js','lens.js','page.js','ja.js','ja-terms.js','ja-lessons.js','ocr/assets.js','ocr/tesseract-core-simd-lstm.js','ocr/engine.js')]+[reader,app]
+scripts=[rd(f) for f in ('terms.js','viewer-terms.js','creator-terms.js','dictionary.js','lessons.js','routes.js','native-terms.js','native.js','native-data.js','reading-engine.js','readings.js','bridge.js','lens.js','page.js','ja.js','ja-terms.js','ja-lessons.js','ocr/assets.js','ocr/tesseract-core-simd-lstm.js','ocr/engine.js')]+[reader,app]
 assert not any('</script' in code.lower() for code in scripts)
 blocks=''.join('<script>'+code+'</script>\n' for code in scripts)
 header=header.replace('</body>',blocks+'</body>')
