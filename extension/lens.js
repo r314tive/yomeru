@@ -14,6 +14,7 @@
     'input[placeholder]',
     'textarea[placeholder]',
     'input[aria-label]',
+    'input[aria-labelledby]',
     'input[title]',
     'input[type="file"]',
     'input[type="button"]',
@@ -22,6 +23,8 @@
     'input[type="checkbox"]',
     'input[type="radio"]',
     'textarea[aria-label]',
+    'textarea[aria-labelledby]',
+    'textarea[title]',
     '[role="button"]',
     '[role="link"]',
     '[role="tab"]',
@@ -36,6 +39,7 @@
     '[role="combobox"]',
     '[role="searchbox"]',
     '[tabindex][aria-label]',
+    '[tabindex][aria-labelledby]',
     '[tabindex][title]',
     'nav[aria-label]',
     '[role="navigation"][aria-label]',
@@ -87,7 +91,7 @@
       .replace(/[\s\u200b]/gu, '');
   const field = 'input,textarea,select,[role="textbox"],[role="searchbox"],[role="combobox"]';
   const container = 'nav,[role="navigation"],[role="toolbar"],[role="menu"],[role="dialog"]';
-  const omitted = 'script,style,svg,noscript,template,option,' + field + ',' + privateArea;
+  const omitted = 'script,style,svg,noscript,template,option,rt,rp,' + field + ',' + privateArea;
   const visible = (el) => {
     if (
       !el.isConnected ||
@@ -110,7 +114,11 @@
       for (const n of node.childNodes) {
         if (--budget < 0 || text.length > 100) return;
         if (n.nodeType === 3) text += n.data.slice(0, 101);
-        else if (n.nodeType === 1 && !n.matches(omitted + ',[hidden]')) walk(n);
+        else if (n.nodeType === 1 && !n.matches(omitted + ',[hidden]')) {
+          // Responsive controls often keep both captions in the DOM.
+          const style = getComputedStyle(n);
+          if (style.display !== 'none' && style.visibility !== 'hidden') walk(n);
+        }
       }
     }
     walk(el);
@@ -118,7 +126,24 @@
   }
   function identify(el, dictionary) {
     if (el.closest(skip) || el.matches('input[type="password"],input[type="hidden"]')) return;
-    const alt = el.getAttribute('aria-label');
+    let alt = el.getAttribute('aria-label');
+    // A single short label referenced by the control, never a field value,
+    // a description paragraph, or content in a comment or editor.
+    const ref = el.getAttribute('aria-labelledby')?.trim();
+    if (ref) {
+      if (ref.length > 128 || /\s/.test(ref)) return;
+      const label = el.ownerDocument.getElementById(ref);
+      if (!label || !state.scope.contains(label)) {
+        state.missingNames.add(ref);
+        return;
+      }
+      if (!label.matches('label,span,b,strong,legend')) return;
+      state.names.add(label);
+      if (label.closest(skip)) return;
+      const name = caption(label);
+      if (!name || (alt && normal(alt) !== normal(name))) return;
+      alt = name;
+    }
     const text = caption(el);
     const keys = [alt, text, el.getAttribute('title'), el.getAttribute('placeholder')];
     // A conflicting Japanese accessible name is significant, even if it is
@@ -149,38 +174,52 @@
     parent.append(el);
     return el;
   }
-  function overlay(scope, ru) {
-    const mount = scope.closest?.('dialog[open]') || document.fullscreenElement || document.documentElement;
+  function darkPage() {
+    // Respect an explicit page palette even if the OS has the opposite theme.
+    for (const el of [document.body, document.documentElement]) {
+      if (!el) continue;
+      const style = getComputedStyle(el);
+      const rgb = style.backgroundColor.match(/^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/);
+      if (rgb && Number(rgb[4] ?? 1) >= 0.6) return rgb[1] * 0.299 + rgb[2] * 0.587 + rgb[3] * 0.114 < 135;
+      if (style.colorScheme === 'dark' || style.colorScheme === 'light') return style.colorScheme === 'dark';
+    }
+    return matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  function overlay(mount, ru) {
     const host = element('div', mount);
     host.setAttribute('data-yomeru-lens', '');
     const shadow = host.attachShadow({ mode: 'closed' });
     const css = new CSSStyleSheet();
     css.replaceSync(`
       :host { all:initial!important; display:block!important; position:fixed!important; inset:0!important;
-        z-index:2147483647!important; pointer-events:none!important; color-scheme:light!important; }
-      * { box-sizing:border-box; pointer-events:none; font:500 13px/1.4 system-ui,"Yu Gothic UI",sans-serif; }
+        z-index:2147483647!important; pointer-events:none!important; }
+      * {box-sizing:border-box; pointer-events:none;
+        font:400 13px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,"Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif}
+      .layer {--paper:#fff; --ink:#242629; --sub:#565b62; --line:#c8cdd2; --accent:#0671c5}
+      .dark {--paper:#292b2e; --ink:#f7f8f9; --sub:#c0c6ce; --line:#50545a; --accent:#68bafa}
       [hidden]{display:none!important}
       .ring,.card,.markers i,.hint {position:absolute}
-      .ring {border:2px solid #795be9; border-radius:8px; background:#b9a2ff1f; box-shadow:0 0 0 1px #fff9}
-      .card,.hint {color:#fff; background:#23223b; box-shadow:0 5px 25px #15132438; border:1px solid #ffffff24}
-      .card {padding:11px 15px 13px; border-radius:13px; max-width:min(330px,calc(100vw - 16px)); width:max-content;
-        overflow-wrap:anywhere; max-height:calc(100vh - 16px); overflow:hidden}
-      .card strong {display:block; font-size:17px; font-weight:700; color:#d8fd79}
-      .card small {display:block; color:#d4cbff; font-size:12px; margin:2px 0 5px}
-      .card b {font-weight:620; font-size:15px}
-      .hint {bottom:14px; left:50%; transform:translateX(-50%); width:max-content; max-width:94vw;
-        padding:8px 14px; border-radius:12px; text-align:center}
-      .hint b {font-weight:700; color:#d8fd79}
-      .markers i {border-bottom:2px dotted #8f73ee; filter:drop-shadow(0 1px 0 #ffffffe6)}
+      .ring {border:2px solid var(--accent); border-radius:4px; box-shadow:0 0 0 1px var(--paper)}
+      .card,.hint {color:var(--ink); background:var(--paper); border-radius:4px;
+        box-shadow:0 2px 8px #0003; border:1px solid var(--line); width:max-content; overflow-wrap:anywhere}
+      .card {padding:7px 11px 8px; max-width:min(304px,calc(100vw - 16px)); border-top:2px solid var(--accent)}
+      .card strong {display:block; font-size:15px; font-weight:700}
+      .card small {display:block; color:var(--sub); font-size:12px; margin:1px 0 4px}
+      .card b {font-weight:600; font-size:14px; color:var(--accent)}
+      .hint {bottom:12px; left:50%; transform:translateX(-50%); max-width:94vw;
+        padding:6px 10px; text-align:center}
+      .hint b {font-weight:700; color:var(--accent)}
+      .markers i {border-bottom:2px dotted var(--accent); filter:drop-shadow(0 1px 0 var(--paper))}
     `);
     shadow.adoptedStyleSheets = [css];
-    const markers = element('div', shadow, 'markers');
-    const hint = element('div', shadow, 'hint');
+    const layer = element('div', shadow, 'layer');
+    const markers = element('div', layer, 'markers');
+    const hint = element('div', layer, 'hint');
     hint.hidden = true;
     element('b', hint).textContent = 'Yomeru   ';
     const prompt = element('span', hint);
-    const ring = element('div', shadow, 'ring');
-    const card = element('div', shadow, 'card');
+    const ring = element('div', layer, 'ring');
+    const card = element('div', layer, 'card');
     ring.hidden = card.hidden = true;
     card.setAttribute('role', 'status');
     const jp = element('strong', card);
@@ -188,7 +227,7 @@
     const pronunciation = element('small', card);
     const label = element('b', card);
     label.lang = ru ? 'ru' : 'en';
-    return { host, markers, hint, prompt, ring, card, jp, pronunciation, label };
+    return { host, layer, markers, hint, prompt, ring, card, jp, pronunciation, label };
   }
   let state = null;
   function stop() {
@@ -219,7 +258,14 @@
     }
     const hits = new Map(),
       groups = new Map();
-    for (const el of s.scope.querySelectorAll(control)) {
+    s.names = new Set();
+    s.missingNames = new Set();
+    // showModal() makes the rest of the document inert without setting
+    // the inert attribute. Do not locate a similar button behind the dialog.
+    const activeModal = document.activeElement?.closest('dialog:modal');
+    s.modal =
+      activeModal && s.scope.contains(activeModal) ? activeModal : s.scope.querySelector('dialog:modal');
+    for (const el of (s.modal || s.scope).querySelectorAll(control)) {
       const row = identify(el, s.dictionary);
       if (!row) continue;
       // Avoid duplicate marks for a labelled SVG wrapper inside a button.
@@ -250,12 +296,57 @@
   function place(el, x, y, w, h) {
     Object.assign(el.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
   }
+  function positionCard(ui, r) {
+    const w = ui.card.offsetWidth,
+      h = ui.card.offsetHeight;
+    const clamp = (x, limit) => Math.max(8, Math.min(limit - 8, x));
+    // Keep an exercise's tooltip inside its own column when space permits.
+    // The reading and guide next to a sample should remain visible.
+    const sample = state.scope !== document && state.scope.getBoundingClientRect();
+    const centered = r.left + (r.width - w) / 2;
+    const x = clamp(
+      sample && sample.width > w + 12
+        ? Math.max(sample.left + 6, Math.min(centered, sample.right - w - 6))
+        : centered,
+      innerWidth - w,
+    );
+    const y = clamp(r.top + (r.height - h) / 2, innerHeight - h);
+    const sides = [
+      [x, r.bottom + 9],
+      [x, r.top - h - 9],
+      [r.right + 9, y],
+      [r.left - w - 9, y],
+    ];
+    if (sample && r.bottom + 9 + h > sample.bottom) [sides[0], sides[1]] = [sides[1], sides[0]];
+    const spot = sides.find(
+      ([a, b]) => a >= 8 && b >= 8 && a + w <= innerWidth - 8 && b + h <= innerHeight - 8,
+    );
+    // On a very small screen prefer the outline alone over covering a control.
+    if (spot) {
+      ui.card.style.left = spot[0] + 'px';
+      ui.card.style.top = spot[1] + 'px';
+    } else ui.card.hidden = true;
+    if (
+      !ui.hint.hidden &&
+      Math.max(r.bottom, spot ? spot[1] + h : 0) + 8 > ui.hint.getBoundingClientRect().top
+    )
+      ui.hint.hidden = true;
+  }
   function draw() {
     const s = state;
     if (!s) return;
     s.frame = 0;
-    if (!s.ui?.host.isConnected) s.ui = overlay(s.scope, s.ru);
+    const mount =
+      s.target?.closest('dialog[open]') ||
+      (s.modal?.isConnected && s.modal.open && s.modal) ||
+      document.fullscreenElement ||
+      document.documentElement;
+    if (s.ui?.host.parentNode !== mount) {
+      s.ui?.host.remove();
+      s.ui = overlay(mount, s.ru);
+    }
     const ui = s.ui;
+    ui.layer.classList.toggle('dark', darkPage());
     ui.hint.hidden = s.mode !== 'pick';
     if (!ui.hint.hidden)
       ui.prompt.textContent = s.ja
@@ -302,12 +393,7 @@
       ui.pronunciation.textContent = row.slice(2, 4).filter(Boolean).join(' · ');
       ui.label.textContent = row[1];
     }
-    const w = ui.card.offsetWidth,
-      h = ui.card.offsetHeight;
-    const y = r.bottom + h + 18 <= innerHeight ? r.bottom + 10 : r.top - h - 10;
-    ui.card.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + (r.width - w) / 2)) + 'px';
-    ui.card.style.top = Math.max(8, Math.min(innerHeight - h - 8, y)) + 'px';
-    if (s.mode === 'pick' && y + h > innerHeight - 58) ui.hint.hidden = true;
+    positionCard(ui, r);
   }
   function target(el, timed = false) {
     const s = state;
@@ -372,7 +458,22 @@
       if (!inside(el)) return null;
       for (let t = el; t && t !== scope; t = t.parentElement) {
         if (s.hits.has(t)) return t;
-        if (t.matches(control) && !t.matches(container)) return null;
+        if (t.matches(control) && !t.matches(container)) {
+          // A radio or checkbox is often the clickable part of its label.
+          // Recognize the label only for its own otherwise unnamed input.
+          if (
+            t.matches('input[type="radio"],input[type="checkbox"]') &&
+            !t.matches('[aria-label],[aria-labelledby],[title],:disabled') &&
+            !t.closest(skip)
+          ) {
+            const label = t.labels?.length === 1 && t.labels[0];
+            if (label && s.hits.has(label)) return label;
+          }
+          // A nested icon with a matching accessible name is deduplicated
+          // during scan. Let it resolve to its labelled outer button.
+          const parent = t.parentElement?.closest(control);
+          if (!s.hits.has(parent) || identify(t, dictionary) !== s.hits.get(parent)) return null;
+        }
       }
       return null;
     }
@@ -400,23 +501,25 @@
       e.preventDefault();
       e.stopImmediatePropagation();
     };
+    function pickElement(el) {
+      // The control may have been replaced before the batched SPA scan.
+      if (s.timer) changed();
+      if (state === s) choose(hit(el));
+    }
     function intercept(e) {
       if (!inside(e.target) || e.target.closest(editable)) return;
       if (s.mode !== 'pick') {
-        if (s.shield && performance.now() < s.until && s.shield.contains(e.target)) cancel(e);
+        if (
+          s.shield &&
+          performance.now() < s.until &&
+          (s.shield.contains(e.target) || s.shield.control === e.target)
+        )
+          cancel(e);
         return;
       }
       // Unknown interactive controls also stay inert during selection.
-      const owner = e.target.closest(control);
       cancel(e);
-      if (!owner || (owner.matches(container) && !s.hits.has(owner))) {
-        if (e.type === 'click') choose(null);
-        return;
-      }
-      if (e.type === 'click' && e.button === 0) {
-        if (!s.hits.has(owner)) changed();
-        if (state === s) choose(owner);
-      }
+      if (e.type === 'click' && e.button === 0) pickElement(e.target);
     }
     function keyboard(e) {
       if (root && !inside(e.target)) return;
@@ -431,10 +534,9 @@
           if (e.repeat && s.shield?.contains(e.target)) cancel(e);
           return;
         }
-        const owner = e.target.closest(control);
         cancel(e);
-        if (!owner || (owner.matches(container) && !s.hits.has(owner))) return;
-        if (!e.repeat) choose(owner);
+        s.heldKey = e.key;
+        if (!e.repeat) pickElement(e.target);
       }
     }
     for (const event of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'auxclick', 'dblclick'])
@@ -450,13 +552,22 @@
           target(null);
       });
     listen('keydown', keyboard);
+    // A site may implement Space activation on keyup rather than click.
+    listen('keyup', (e) => {
+      if (s.heldKey !== e.key) return;
+      s.heldKey = null;
+      if (inside(e.target) && !e.target.closest(editable)) cancel(e);
+    });
     listen('resize', () => {
       scheduleDraw();
       // A responsive menu can change visibility without a DOM mutation.
       if (!s.timer) s.timer = setTimeout(changed, 280);
     });
     listen('scroll', scheduleDraw);
-    listen('pagehide', stop);
+    listen('pagehide', () => {
+      if (!root) emit({ type: 'yomeru:stop' });
+      stop();
+    });
     listen('fullscreenchange', () => {
       s.ui?.host.remove();
       s.ui = null;
@@ -474,10 +585,29 @@
       if (state !== s || s.timer) return;
       const relevant = records.some((r) => {
         const owner = r.target.nodeType === 1 ? r.target : r.target.parentElement;
-        if (!owner || owner.closest(privateArea) || owner === s.ui?.host) return false;
+        if (!owner || owner === s.ui?.host) return false;
+        if (owner.closest(privateArea))
+          return (
+            r.type === 'attributes' &&
+            owner.matches(privateArea) &&
+            [...s.hits.keys(), ...s.names].some((el) => owner.contains(el))
+          );
+        if (
+          s.names.size &&
+          [...s.names].some(
+            (el) => el.contains(owner) || !el.isConnected || (r.type === 'attributes' && owner.contains(el)),
+          )
+        )
+          return true;
+        if (
+          s.missingNames.size &&
+          (r.type === 'childList' || r.attributeName === 'id') &&
+          [...s.missingNames].some((id) => scope.contains(document.getElementById(id)))
+        )
+          return true;
         if (r.type === 'characterData') return !!owner.closest(control);
         if (r.type === 'attributes')
-          return owner.matches(control) || !!owner.querySelector(control) || s.hits.has(owner);
+          return !!owner.closest(control) || !!owner.querySelector(control) || s.hits.has(owner);
         if (owner.closest(control)) return true;
         return [...r.addedNodes, ...r.removedNodes].some(
           (n) => n.nodeType === 1 && n !== s.ui?.host && (n.matches(control) || n.querySelector(control)),
@@ -492,6 +622,19 @@
       attributes: true,
       attributeFilter: [
         'aria-label',
+        'aria-labelledby',
+        'id',
+        'href',
+        'tabindex',
+        'type',
+        'contenteditable',
+        'data-comment-id',
+        'data-comment-body',
+        'data-comment-text',
+        'data-comment',
+        'data-user-content',
+        'data-testid',
+        'itemprop',
         'role',
         'title',
         'placeholder',

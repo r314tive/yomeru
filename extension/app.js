@@ -26,7 +26,9 @@
   const locale = navigator.language.slice(0, 2);
   let lang = storage.get('locale', locale);
   if (!['ru', 'en', 'ja'].includes(lang)) lang = 'en';
-  let theme = storage.get('tone', 'day'),
+  const savedPins = storage.get('pins', []);
+  const systemTone = globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
+  let theme = storage.get('tone', systemTone),
     tab = 'page',
     category = 'all',
     active = 0,
@@ -34,7 +36,7 @@
     opened = false,
     focusWord = null,
     modalPage = '',
-    pins = new Set(storage.get('pins', [])),
+    pins = new Set(Array.isArray(savedPins) ? savedPins.filter((k) => TERMS.some((t) => t[0] === k)) : []),
     q = 0,
     ans = -1,
     right = 0,
@@ -79,8 +81,6 @@
     '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
     paths[k] +
     '"/></svg>';
-  const art =
-    '<svg class="art" viewBox="0 0 160 160" aria-hidden="true"><defs><pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#a494e9" opacity=".5"/></pattern></defs><path d="M75 5H160V160H4Z" fill="url(#dots)"/><circle cx="100" cy="104" r="53" fill="#7162cf"/><path d="M81 32L83 21L90 30L101 33L91 37L88 49L81 39L70 36Z" fill="#dafe82"/><path d="M133 53L145 47M136 60L152 61" stroke="#cec4ff" stroke-width="3"/><g transform="rotate(-11 97 100)"><rect x="38" y="71" width="98" height="68" rx="14" fill="#19182e"/><rect x="31" y="62" width="98" height="68" rx="13" fill="#e2fe91" stroke="#1b1933" stroke-width="3"/><path d="M43 69h28M39 77h14" stroke="#fff" stroke-width="3"/><path d="M29 79L48 88M129 100l13 7" stroke="#1b1933" stroke-width="4"/><path d="M58 90v6m33-6v6" stroke="#24233c" stroke-width="7" stroke-linecap="round"/><path d="M65 103q9 12 19 0" fill="none" stroke="#24233c" stroke-width="3.5" stroke-linecap="round"/><path d="M109 76v40" stroke="#a9d05d" stroke-width="2" stroke-dasharray="4 4"/><path d="M115 82h7m-7 6h7m-7 6h7" stroke="#252741" stroke-width="2"/></g></svg>';
   const cats = () => ({
     all: tx('Все', 'All'),
     star: tx('Избранное', 'Saved'),
@@ -99,6 +99,11 @@
     el.title = name;
     el.setAttribute('aria-label', name);
   }
+  const rehearse = () =>
+    '<button class="rehearse" data-a="rehearse">' + ico('upload', 20) +
+    '<span><b>' + tx('Потренироваться в загрузке', 'Practise uploading', '動画投稿を練習') +
+    '</b><small>' + tx('Пробный ролик · без публикации', 'Sample video · nothing is posted', 'サンプル動画のみ・投稿されません') +
+    '</small></span>' + ico('right', 16) + '</button>';
   const pages = createPageTools({
     tx,
     word,
@@ -113,6 +118,7 @@
     render,
     openTerm: detail,
     dialog: modal,
+    rehearse,
   });
   function refresh() {
     document.documentElement.lang = lang;
@@ -138,10 +144,12 @@
       tx('Перевод на устройстве', 'On-device lookup') +
       '</span><button data-a="about">' +
       tx('О словаре', 'About') +
-      ' · 0.2.0</button>';
+      ' · 0.3.0</button>';
     render();
   }
   function render() {
+    // The sample uses the same lens as the website, in this document only.
+    globalThis.YomeruLens?.stop();
     const query = box.value.trim();
     $('#resetQ').hidden = !box.value;
     $('#tabs').innerHTML = Object.entries({
@@ -170,12 +178,13 @@
   function guide() {
     const l = LESSONS[active];
     const groups = new Map([
-      [1, tx('Плеер и комментарии', 'Player and comments')],
+      [0, tx('Плеер и комментарии', 'Player and comments')],
       [4, tx('Поиск и библиотека', 'Discovery and library')],
       [9, tx('Кабинет автора', 'Creator dashboard')],
     ]);
     const icons = {
       talk: 'words',
+      find: 'find',
       player: 'play',
       filter: 'scan',
       results: 'find',
@@ -184,38 +193,27 @@
       visibility: 'lock',
       stats: 'words',
     };
-    let tasks =
-      '<button data-a="guide" data-v="0" class="hero">' +
-      art +
-      '<span class="eyebrow">ニコニコ動画　/　01</span><h2>' +
-      LESSONS[0][lang] +
-      '</h2><span class="sub">' +
-      tx('К первому шагу', 'Go to step 1') +
-      ico('go', 16) +
-      '</span></button>';
-    tasks += LESSONS.slice(1)
-      .map((item, n) => {
-        const i = n + 1;
-        const title = groups.has(i) ? '<h3 class="group">' + groups.get(i) + '</h3>' : '';
-        return (
-          title +
-          '<button data-a="guide" data-v="' +
-          i +
-          '" class="task ' +
-          (active === i ? 'active' : '') +
-          '">' +
-          '<span class="glyph">' +
-          ico(icons[item.id] || item.id, 19) +
-          '</span><span>' +
-          item[lang] +
-          '<small class="jp" lang="ja">' +
-          item.steps[0][0] +
-          '</small></span><i class="arrow">' +
-          ico('right', 15) +
-          '</i></button>'
-        );
-      })
-      .join('');
+    const tasks = LESSONS.map((item, n) => {
+      const i = n;
+      const title = groups.has(i) ? '<h2 class="group">' + groups.get(i) + '</h2>' : '';
+      return (
+        title +
+        '<button data-a="guide" data-v="' +
+        i +
+        '" class="task ' +
+        (active === i ? 'active' : '') +
+        '">' +
+        '<span class="glyph">' +
+        ico(icons[item.id] || item.id, 19) +
+        '</span><span>' +
+        item[lang] +
+        '<small class="jp" lang="ja">' +
+        item.steps[0][0] +
+        '</small></span><i class="arrow">' +
+        ico('right', 15) +
+        '</i></button>'
+      );
+    }).join('');
     const steps = l.steps
       .map(
         ([ja, ru, en, jp], i) =>
@@ -274,7 +272,7 @@
         'Выполняй шаги на Niconico. Здесь нажми на название кнопки, чтобы узнать, как оно читается.',
         'Follow the steps on Niconico. Select a label here to see how to read it.',
       ) +
-      '</div><ol>' +
+      '</div>' + (['upload','timer','visibility','taglock'].includes(l.id) ? rehearse() : '') + '<ol>' +
       steps +
       '</ol><div class="hint"><b>' +
       ico('info', 15) +
@@ -424,14 +422,7 @@
         '</h2><p>' +
         tip(t) +
         '</p>' +
-        (pages.locate(i)
-          ? '<button class="next" data-a="locate" data-v="' +
-            i +
-            '">' +
-            ico('target') +
-            tx('Показать на странице', 'Show on page') +
-            '</button>'
-          : '') +
+        pages.locateTerm(i) +
         routes,
       'term',
     );
@@ -497,11 +488,11 @@
           ico('go') +
           '</button>';
     }
-    root.innerHTML = '<div class="center set quiz">' + b + '</div>';
+    root.innerHTML = '<div class="center set quiz">' + b + '</div>' + rehearse();
   }
   function info() {
     show(
-      'Yomeru · 0.2.0',
+      'Yomeru · 0.3.0',
       '<h2>' +
         tx('Японский на Niconico', 'Japanese on Niconico') +
         '</h2><p>' +
@@ -552,6 +543,7 @@
       v = el.dataset.v,
       i = Number(v);
     if (key === 'page' || key === 'locate') return pages.perform(key, v);
+    if (key === 'rehearse') return startTraining();
     if (key === 'term') return detail(i);
     if (key === 'pin') {
       const name = TERMS[i][0];
@@ -641,7 +633,7 @@
   $('#info').onclick = info;
   $('#close').onclick = () => modal.close();
   document.addEventListener('keydown', (e) => {
-    if (modal.open) return;
+    if (modal.open || e.isComposing) return;
     if (e.key === 'Escape') {
       if (document.activeElement === $('#lang')) return;
       if (box.value) $('#resetQ').click();
@@ -664,6 +656,9 @@
     }
   });
   modal.addEventListener('close', () => {
+    // The browser queues the close event. Reopening with a paste or a drop
+    // can start the next recognition job before the previous event arrives.
+    if (modal.open) return;
     modalPage = '';
     $('#body').replaceChildren();
     if (focusWord != null) {
@@ -867,5 +862,10 @@
       readImage(f);
     }
   });
+  function startTraining() {
+    show(tx('Тренажёр загрузки', 'Upload practice', '動画投稿の練習'), '<div id="training"></div>', 'training');
+    yomeruTraining({ root: $('#training'), tx, attr, ico, pick, close: () => modal.close() });
+  }
   refresh();
+  if (globalThis.location?.hash === '#upload') startTraining();
 })();

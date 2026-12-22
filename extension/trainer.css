@@ -1,0 +1,454 @@
+/* Upload rehearsal. The outer panel is shared with the dictionary. */
+.rehearse {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  justify-content: flex-start;
+  width: 100%;
+  gap: 13px;
+  padding: 13px 15px;
+  margin: 12px 0;
+  border-radius: 6px;
+  background: var(--wash);
+  color: var(--accent);
+  border: 1px solid transparent;
+  overflow-wrap: anywhere;
+}
+.rehearse > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.rehearse small {
+  font-size: 12px;
+  color: var(--soft);
+}
+.rehearse:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.walk .rehearse {
+  margin: 14px 0;
+}
+#modal:has(#training) {
+  padding: 0;
+  border-radius: 13px;
+  width: min(515px, calc(100% - 18px));
+  max-height: calc(100dvh - 26px);
+  overscroll-behavior: contain;
+  --pad: clamp(13px, 4vw, 24px);
+}
+#modal:has(#training)::backdrop {
+  background: rgb(8 15 28 / 63%);
+}
+#modal:has(#training) header {
+  padding: 10px var(--pad);
+  margin: 0;
+  background: var(--card);
+  border-bottom: 1px solid var(--rule);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+#training {
+  padding: 10px var(--pad) 19px;
+  overflow-wrap: anywhere;
+}
+#training * {
+  min-width: 0;
+}
+#training h2 {
+  margin: 18px 0 14px;
+  font-size: clamp(19px, 5.6vw, 25px);
+  line-height: 1.23;
+  letter-spacing: -0.4px;
+}
+#training h2:focus,
+#tr-feedback:focus {
+  outline: none;
+}
+#training h3 {
+  margin: 17px 0 9px;
+  font-size: 16px;
+}
+#training :is(input, textarea, select, button, #tr-feedback) {
+  scroll-margin-block: 65px 16px;
+}
+#training button {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+#training small,
+.tr-option > span,
+.tr-file > span:last-of-type {
+  display: block;
+}
+#training small {
+  font-size: 12px;
+  line-height: 1.45;
+  margin-top: 3px;
+  font-weight: 450;
+}
+#training :is(.tr-note, small, .coach, .tr-local, dt) {
+  color: var(--soft);
+}
+#training .tr-note {
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 10px 0 15px;
+}
+.tr-top,
+.tr-bottom,
+.tr-check,
+.tr-strip,
+.tr-done,
+.tr-bar,
+.tr-file,
+.tr-tag {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tr-top,
+.tr-bottom {
+  justify-content: space-between;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.tr-top strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-size: 13px;
+}
+#training .tr-link {
+  font-size: 13px;
+  min-height: 34px;
+  color: var(--accent);
+  font-weight: 550;
+  gap: 5px;
+}
+#training .tr-link:hover {
+  text-decoration: underline;
+}
+#training .tr-link[aria-pressed] {
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+#training .tr-link[aria-pressed='true'] {
+  background: var(--wash);
+}
+.tr-progress {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+.tr-progress i {
+  height: 4px;
+  flex: 1;
+  background: var(--rule);
+  border-radius: 1px;
+}
+.tr-progress .lit {
+  background: var(--accent);
+}
+.tr-board {
+  border-radius: 8px;
+  background: var(--bg);
+  padding: 10px;
+}
+.tr-bar {
+  gap: 6px;
+  font-size: 13px;
+  color: var(--soft);
+  font-weight: 650;
+}
+.tr-strip {
+  margin: 12px 0 15px;
+}
+.tr-art {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  width: 100px;
+  max-width: 39%;
+  aspect-ratio: 16/9;
+  border-radius: 5px;
+  background:
+    radial-gradient(circle at 21% 30%, #fff 0 0.7px, transparent 1px),
+    radial-gradient(circle at 80% 25%, #fff 0 0.7px, transparent 1px),
+    radial-gradient(circle at 63% 39%, #ffede0 0 13%, transparent 14%),
+    linear-gradient(170deg, #1d3466 0%, #7579c0 52%, #fac4a9 77%);
+  flex: none;
+}
+.tr-art-1 {
+  filter: hue-rotate(-48deg);
+}
+.tr-art-2 {
+  filter: hue-rotate(70deg);
+}
+.tr-art:before,
+.tr-art:after {
+  content: '';
+  position: absolute;
+  inset: 23% -10% -15% -5%;
+  background: #32497d;
+  clip-path: polygon(0% 61%, 18% 44%, 27% 49%, 43% 17%, 59% 46%, 70% 41%, 100% 68%, 100% 100%, 0 100%);
+}
+.tr-art:after {
+  background: #112948;
+  inset: 44% -12% -16% -21%;
+  transform: scaleX(-1);
+}
+.tr-art i {
+  position: absolute;
+  background: linear-gradient(#ffebce, #5963ad);
+  bottom: -3px;
+  height: 24%;
+  width: 100%;
+  z-index: 1;
+  left: 0;
+}
+.tr-art b {
+  font:
+    500 10px/1.35 Onest,
+    sans-serif;
+  position: absolute;
+  z-index: 1;
+  right: 3px;
+  bottom: 3px;
+  background: #15192be8;
+  color: white;
+  border-radius: 2px;
+  padding: 1px 3px;
+}
+.tr-block {
+  display: grid;
+  gap: 7px;
+}
+#training :is(.tr-option, .tr-file, .tr-tag) {
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 11px 13px;
+  background: var(--card);
+  width: 100%;
+}
+#training .tr-option [lang='ja'],
+#training .tr-file > span:nth-child(2) {
+  font-weight: 640;
+  font-size: 15px;
+}
+#training :is(.tr-option, .tr-file, .tr-tag):hover,
+#training .tr-option[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--wash);
+}
+#training .tr-file > span:nth-child(2) {
+  flex: 1;
+}
+#training .tr-browse {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  border: 2px dashed var(--accent);
+  color: var(--accent);
+  background: var(--wash);
+  gap: 8px;
+  border-radius: 7px;
+  min-height: 148px;
+  padding: 15px 6px;
+  font-weight: 650;
+}
+#training .tr-browse:hover {
+  border-style: solid;
+}
+#training .tr-next {
+  width: 100%;
+  margin-top: 12px;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 6px;
+}
+#training .tr-next .coach {
+  color: white;
+}
+#training .tr-draft {
+  width: 100%;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.tr-bottom:has(button) {
+  border-top: 1px solid var(--rule);
+  padding-top: 8px;
+  margin-top: 12px;
+}
+#tr-feedback:not(:empty) {
+  background: var(--bg);
+  border-left: 3px solid currentColor;
+  color: var(--bad);
+  padding: 10px 12px;
+  border-radius: 3px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+#training #tr-feedback.tr-ok {
+  color: var(--good);
+}
+#training label,
+.tr-thumbs {
+  display: block;
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+#training :is(label, .tr-thumbs) .coach {
+  font-size: 12px;
+  font-weight: 450;
+  margin-left: 6px;
+}
+#training :is(input, select, textarea) {
+  display: block;
+  font:
+    400 14px/1.5 Onest,
+    NicoJ,
+    sans-serif;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  padding: 8px;
+  margin: 4px 0;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  min-height: 40px;
+}
+#training :is(input, textarea)::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+#training textarea {
+  resize: vertical;
+}
+#training [aria-invalid='true'] {
+  border-color: var(--bad);
+}
+#training :is(select, textarea):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+#training .tr-local {
+  font-size: 13px;
+  margin: 7px 0;
+}
+#training.no-hints .coach {
+  display: none;
+}
+.tr-thumbs > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 7px 0;
+}
+.tr-frame {
+  border-radius: 6px;
+  padding: 2px;
+  border: 2px solid transparent;
+}
+.tr-frame .tr-art {
+  max-width: none;
+  width: 100%;
+}
+.tr-frame[aria-pressed='true'],
+.tr-frame:hover {
+  border-color: var(--accent);
+}
+.tr-check,
+.tr-done {
+  background: var(--bg);
+  border-radius: 7px;
+  padding: 12px;
+  margin: 12px 0;
+}
+#training dl > div {
+  border-bottom: 1px solid var(--rule);
+  padding: 9px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+  gap: 8px;
+}
+#training dt {
+  font-size: 12px;
+}
+#training dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.tr-recap {
+  font-size: 14px;
+  line-height: 2;
+  margin: 13px 0;
+}
+.tr-recap [lang='ja'] {
+  font-weight: 650;
+}
+#training .tr-done {
+  color: var(--good);
+  background: var(--highlight);
+}
+#training .tr-done small {
+  display: flex;
+  gap: 6px;
+  color: inherit;
+  align-items: center;
+}
+#training .tr-done small svg {
+  color: #865700;
+}
+:root[data-tone='night'] #training .tr-done small svg {
+  color: #ffd75a;
+}
+#training .tr-tag {
+  flex-wrap: wrap;
+}
+@media (min-width: 480px) {
+  .tr-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+    align-items: end;
+  }
+}
+@media (max-width: 350px) {
+  .tr-top strong {
+    font-size: 12px;
+  }
+  #training .tr-link {
+    font-size: 12px;
+  }
+  #training dl > div {
+    display: block;
+  }
+  .tr-board {
+    padding: 7px;
+  }
+  #training .tr-option {
+    padding: 9px;
+  }
+  .tr-art b {
+    font-size: 9px;
+  }
+  .rehearse {
+    padding: 10px 9px;
+    gap: 8px;
+  }
+}

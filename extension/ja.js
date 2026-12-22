@@ -28,7 +28,7 @@ const JA = Object.freeze({
   'Player and comments': 'プレーヤーとコメント',
   'Discovery and library': '検索とマイページ',
   'Creator dashboard': '投稿・管理',
-  'Go to step 1': '手順を見る',
+  'Go to step 1': '手順1へ',
   Practise: 'クイズに挑戦',
   'Can’t select text? ': '文字を選択できないときは、',
   'Paste a cropped screenshot.': '画像を切り抜いて貼り付けてください。',
@@ -121,7 +121,7 @@ const JA = Object.freeze({
   Refresh: '更新',
   'What’s on this page?': 'このページのボタンを調べる',
   'Find Japanese controls. Switch on Hints to see translations as you hover.':
-    'ニコニコ動画の画面で読み方や英語・ロシア語の対訳を確認できます。',
+    'ニコニコの画面で日本語の項目を探せます。「ヒント」をオンにして項目にマウスを合わせると、対訳が表示されます。',
   'Scanning…': '検索中…',
   'Find controls': 'ボタンを探す',
   Demo: 'デモ',

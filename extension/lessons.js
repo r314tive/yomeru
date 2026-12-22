@@ -62,8 +62,8 @@ const LESSONS = [
       ],
       [
         'タイマー公開',
-        'Укажи будущую дату и время. Проверь часовой пояс. ライブ公開 добавляет совместный просмотр.',
-        'Set a future date and time. Check the time zone. ライブ公開 adds a live watch party.',
+        'Укажи будущую дату в пределах 30 дней с загрузки файла. Сверь часовой пояс. Если время уже прошло, ролик выйдет сразу.',
+        'Choose a future time within 30 days of uploading the file. Check the time zone. A time in the past releases the video immediately.',
       ],
       [
         '投稿する',
@@ -200,8 +200,8 @@ const LESSONS = [
 const QUIZ = [
   {
     q: [
-      'Соединение оборвалось в конце загрузки. Где проверить, появился ли ролик?',
-      'Your connection dropped at the end of an upload. Where can you check whether the video made it?',
+      'Связь оборвалась сразу после нажатия «投稿する». Где проверить, принят ли ролик?',
+      'Your connection dropped just after you clicked 投稿する. Where can you check whether the submission went through?',
     ],
     options: ['動画投稿', '投稿動画', '視聴履歴'],
     correct: 1,

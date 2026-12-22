@@ -14,20 +14,22 @@ function createPageTools({
   render,
   openTerm,
   dialog,
+  rehearse = () => '',
 }) {
   const bridge = YomeruBridge;
   let live = null,
     example = 0,
+    sampleHints = false,
     selected = 0,
     message = '',
     busy = false,
     stateNo = 0;
   const samples = [
-    ['Плеер', 'Player', '再生 再生速度 画質 コメント表示 設定'],
-    ['Поиск', 'Search', '検索 タグ検索 絞り込み 並び替え ランキング'],
-    ['Чат', 'Chat', 'コメントリスト コメント設定 NGワード うぽつ ニコる'],
-    ['Моё', 'Library', 'あとで見る マイリスト 視聴履歴 フォロー新着 シリーズ'],
-    ['Автор', 'Studio', '投稿動画 動画投稿 下書き 公開設定 タイマー公開'],
+    ['Плеер', 'Player', '再生 再生速度 画質 コメント表示 設定', 'player'],
+    ['Поиск', 'Search', '検索 タグ検索 絞り込み 並び替え ランキング', 'results'],
+    ['Чат', 'Chat', 'コメントリスト コメント設定 NGワード うぽつ ニコる', 'talk'],
+    ['Моё', 'Library', 'あとで見る マイリスト 視聴履歴 フォロー新着 シリーズ', 'save'],
+    ['Автор', 'Studio', '投稿動画 動画投稿 下書き 公開設定 タイマー公開', 'upload'],
   ];
   const areas = {
     home: ['Niconico', 'Niconico'],
@@ -96,6 +98,38 @@ function createPageTools({
       '</div>'
     );
   }
+  // Entries can appear while a dictionary result or guide is already open.
+  // Update just the locator buttons so typing, selection and scroll survive.
+  function syncLocators() {
+    const activeKeys = new Set(live.rows.map((r) => r.ja));
+    for (const button of root.querySelectorAll('.words .wordMain, .walk .stepLabel')) {
+      const i = Number(button.dataset.v);
+      const existing = button.parentElement.querySelector('[data-a="locate"]');
+      if (!activeKeys.has(TERMS[i][0])) existing?.remove();
+      else if (!existing) button.insertAdjacentHTML('afterend', locate(i));
+    }
+    if (dialog.open) {
+      const term = dialog.querySelector('h1.jp');
+      if (!term) return;
+      const current = dialog.querySelector('[data-a="locate"]');
+      if (!activeKeys.has(term.textContent)) current?.remove();
+      else if (!current)
+        dialog
+          .querySelector('#body p')
+          ?.insertAdjacentHTML('afterend', locateTerm(idx.get(term.textContent)));
+    }
+  }
+  function locateTerm(i) {
+    if (!locate(i)) return '';
+    return (
+      '<button class="next" data-a="locate" data-v="' +
+      i +
+      '">' +
+      ico('target') +
+      tx('Показать на странице', 'Show on page') +
+      '</button>'
+    );
+  }
   const lines = () =>
     live?.rows
       .map((r) => {
@@ -122,6 +156,92 @@ function createPageTools({
         'No known labels yet. Open a menu or try a cropped screenshot.',
       ) +
       '</p>';
+  // A fixed set of labelled controls for each local exercise. No site actions here.
+  function samplePanel(labels, key) {
+    const item = (n, icon) => action('word' + n, attr(labels[n]), icon, 'jp', labels[n] === key);
+    const clock = (at) => '<time>' + at + '</time>';
+    const thumbs = '<div class="thumbnails" aria-hidden="true"><i>03:40</i><i>01:05</i><i>04:26</i></div>';
+    switch (example) {
+      case 0:
+        return (
+          '<div class="scenery" aria-hidden="true"><div class="disc"></div><div class="ridge"></div><div class="city"></div>' +
+          '<div class="floatWords"><b>うぽつ</b><b>88888888</b><b>ここすき</b></div>' +
+          '<div class="runtime">' +
+          ico('play', 14) +
+          ' 00:32 / 03:40<i></i></div></div>' +
+          '<div class="controls">' +
+          item(0) +
+          item(1) +
+          item(2) +
+          item(3) +
+          item(4) +
+          '</div>'
+        );
+      case 1:
+        return (
+          '<div class="sampleRow"><span class="sampleQuery">音楽</span>' +
+          item(0, 'find') +
+          '</div>' +
+          '<div class="sampleRow">' +
+          item(1) +
+          item(2) +
+          item(3) +
+          item(4) +
+          '</div>' +
+          thumbs
+        );
+      case 2:
+        return (
+          '<div class="sampleRow">' +
+          item(0) +
+          item(1) +
+          '</div>' +
+          '<div class="sampleRow">' +
+          clock('00:01') +
+          item(3) +
+          item(4, 'react') +
+          '</div>' +
+          '<div class="sampleRow">' +
+          clock('00:32') +
+          '<span>ここすき</span></div>' +
+          '<div class="sampleRow">' +
+          clock('01:05') +
+          '<span>88888888</span></div>' +
+          '<div class="sampleRow">' +
+          item(2) +
+          '</div>'
+        );
+      case 3:
+        return (
+          '<div class="sampleRow"><strong>マイページ</strong></div>' +
+          '<div class="sampleRow">' +
+          item(0, 'timer') +
+          item(1, 'save') +
+          item(2) +
+          '</div>' +
+          thumbs +
+          '<div class="sampleRow">' +
+          item(3) +
+          item(4) +
+          '</div>'
+        );
+      case 4:
+        return (
+          '<div class="sampleRow"><strong>ニコニコガレージ</strong>' +
+          item(1, 'upload') +
+          '</div>' +
+          '<div class="sampleRow">' +
+          item(0) +
+          item(2) +
+          '</div>' +
+          '<div class="sampleRow"><div class="sampleThumb">03:40</div>' +
+          '<div class="sampleCol">' +
+          item(3, 'lock') +
+          item(4, 'timer') +
+          '</div></div>'
+        );
+    }
+  }
   function paint() {
     if (live) {
       const mode = live.mode;
@@ -164,36 +284,14 @@ function createPageTools({
         '</div></section>';
       return;
     }
-    const [ru, en, group] = samples[example];
-    const labels = group.split(' ').filter((k) => idx.has(k));
+    const [, , group, guideId] = samples[example];
+    const labels = group.split(' ');
     const key = labels[selected] || labels[0],
       i = idx.get(key),
       t = TERMS[i];
-    const scenes = [
-      ['うぽつ', '88888888', 'ここすき', '00:32 / 03:40'],
-      ['キーワード', 'タグ', '検索', ''],
-      ['わこつ', 'うぽつ', '88888888', ''],
-      ['マイリスト', 'あとで見る', 'シリーズ', ''],
-      ['動画投稿', '下書き', '投稿動画', ''],
-    ];
-    const sg = scenes[example];
-    const cover =
-      '<div class="scenery s' +
-      example +
-      '" aria-hidden="true"><div class="disc"></div><div class="ridge"></div><div class="city"></div>' +
-      '<div class="floatWords" lang="ja"><b>' +
-      sg[0] +
-      '</b><b>' +
-      sg[1] +
-      '</b><b>' +
-      sg[2] +
-      '</b></div>' +
-      (example === 0 ? '<div class="runtime">' + ico('play', 15) + ' ' + sg[3] + '<i></i></div>' : '') +
-      '</div>';
+    const route = LESSONS.findIndex((l) => l.id === guideId);
     const top = bridge.available
-      ? '<div class="connect"><div class="eyebrow">' +
-        ico('target', 16) +
-        ' NICONICO</div><h2>' +
+      ? '<div class="connect"><h2>' +
         tx('Что на этой странице?', 'What’s on this page?') +
         '</h2><p>' +
         tx(
@@ -213,20 +311,21 @@ function createPageTools({
       '<div class="reader">' +
       top +
       status() +
+      rehearse() +
       '<div class="sandbox"><div class="onpage"><h2>' +
       tx('Попробуй на примере', 'Try a sample') +
-      '</h2><span class="badge">' +
-      tx('Демо', 'Demo') +
-      '</span></div><div class="demoTabs">' +
+      '</h2>' +
+      action('demoHints', tx('Подсказки', 'Hints'), null, 'demoHints', sampleHints) +
+      '</div><div class="demoTabs">' +
       samples
         .map(([a, b], n) =>
           action('ex' + n, tx(a, b, ['再生', '検索', '会話', '保存', '投稿'][n]), null, '', n === example),
         )
         .join('') +
-      '</div><div class="sandboxGrid"><div class="demoFrame">' +
-      cover +
-      '<div class="sampleLabels" lang="ja">' +
-      labels.map((k, n) => action('word' + n, attr(k), null, 'jp', k === key)).join('') +
+      '</div><div class="sandboxGrid"><div class="demoFrame"><div class="sampleLabels s' +
+      example +
+      '" lang="ja">' +
+      samplePanel(labels, key) +
       '</div></div>' +
       '<div class="demoReader" aria-live="polite"><div class="gapline"><strong class="jp" lang="ja">' +
       attr(key) +
@@ -248,13 +347,45 @@ function createPageTools({
       '">' +
       tx('В словаре', 'See entry') +
       ico('go', 16) +
-      '</button></div></div>' +
+      '</button></div>' +
+      '<button class="openGuide" data-a="guide" data-v="' +
+      route +
+      '">' +
+      ico('guide', 17) +
+      '<span>' +
+      attr(LESSONS[route][lang()]) +
+      '</span>' +
+      ico('right', 16) +
+      '</button></div>' +
       '<div class="guidehelp">' +
-      tx(
-        'Нажимай японские кнопки в примере. Действия на сайте выполняешь только ты.',
-        'Try the Japanese labels above. Only you perform actions on the site.',
-      ) +
+      (sampleHints
+        ? tx(
+            'Наведи курсор на японскую кнопку или перейди к ней клавишей Tab.',
+            'Hover over a Japanese button or focus it with Tab.',
+            'デモのボタンにカーソルを合わせるか、Tab キーで移動してください。',
+          )
+        : tx(
+            'Нажимай японские кнопки в примере. Действия на сайте выполняешь только ты.',
+            'Try the Japanese labels above. Only you perform actions on the site.',
+          )) +
       '</div></div></div>';
+    if (sampleHints) {
+      YomeruLens.start({
+        root: root.querySelector('.sampleLabels'),
+        lang: lang(),
+        mode: 'labels',
+        terms: labels.map((ja) => {
+          const entry = TERMS[idx.get(ja)];
+          return [ja, word(entry), entry[6], romaji(entry[6])];
+        }),
+        onEvent(evt) {
+          if (evt.type !== 'yomeru:stop') return;
+          sampleHints = false;
+          renderPage();
+          root.querySelector('.demoHints')?.focus({ preventScroll: true });
+        },
+      });
+    }
   }
   async function connect(mode) {
     const rev = ++stateNo;
@@ -266,6 +397,8 @@ function createPageTools({
     busy = false;
     live = result?.rows ? result : null;
     message = result?.error || (live ? '' : 'grant');
+    if (live) syncLocators();
+    else document.querySelectorAll('[data-a="locate"]').forEach((el) => el.remove());
     renderPage();
   }
   async function perform(what, v) {
@@ -283,19 +416,26 @@ function createPageTools({
       }
       return;
     }
+    if (busy && ['list', 'pick', 'labels', 'refresh'].includes(v)) return;
     if (v === 'off') {
       stateNo++;
       bridge.stop();
       live = null;
       busy = false;
       message = 'ended';
-    } else if (v.startsWith('ex')) {
+    } else if (v === 'demoHints') sampleHints = !sampleHints;
+    else if (v.startsWith('ex')) {
       example = Number(v.slice(2));
       selected = 0;
     } else if (v.startsWith('word')) selected = Number(v.slice(4));
     else return connect(v === 'refresh' ? live?.mode || 'list' : v);
     renderPage();
     root.querySelector('[data-a="page"][data-v="' + v + '"]')?.focus({ preventScroll: true });
+    if (v.startsWith('word')) {
+      const meaning = root.querySelector('.demoReader h3');
+      if (meaning && meaning.getBoundingClientRect().bottom > innerHeight)
+        meaning.scrollIntoView({ block: 'nearest' });
+    }
   }
   bridge.listen((evt) => {
     if (evt.type === 'stop') {
@@ -308,13 +448,18 @@ function createPageTools({
       return;
     }
     if (!live) return;
-    if (evt.type === 'pick') {
+    if (evt.type === 'area') {
+      live.area = evt.area;
+      message = '';
+      renderPage();
+    } else if (evt.type === 'pick') {
       live.mode = 'list';
       message = '';
       renderPage();
       if (idx.has(evt.ja) && !dialog.open) openTerm(idx.get(evt.ja));
     } else if (evt.type === 'change') {
       live.rows = evt.rows;
+      syncLocators();
       if (!isPage()) return;
       const node = root.querySelector('#found');
       if (!node) return;
@@ -330,6 +475,7 @@ function createPageTools({
   return {
     paint,
     locate,
+    locateTerm,
     perform,
     language() {
       if (live) connect(live.mode);

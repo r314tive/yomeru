@@ -17,21 +17,31 @@ const YomeruBridge = (() => {
   function section(url) {
     try {
       const u = new URL(url);
+      const path = decodeURIComponent(u.pathname).replaceAll('\\', '/');
+      // Some SPA routers use #/path or #!/path without a document change.
+      const fragment = decodeURIComponent(u.hash.slice(1).split('?')[0])
+        .replace(/^!/, '')
+        .replaceAll('\\', '/');
+      const restricted = /(?:^|\/)(?:login|account|payment|oauth|checkout|password|billing)(?:[/?;]|$)/i;
       if (
         u.protocol !== 'https:' ||
         u.port ||
         !supported.has(u.hostname) ||
         u.username ||
         u.password ||
-        /^\/(?:login|account|payment|oauth|checkout)(?:\/|$)/i.test(u.pathname)
+        restricted.test(path) ||
+        restricted.test(fragment)
       )
         return '';
-      if (/^(?:garage|(?:www\.)?upload)\./.test(u.host) || /^\/(?:garage|upload|my\/video)/.test(u.pathname))
+      if (
+        /^(?:garage|(?:www\.)?upload)\./.test(u.host) ||
+        /^\/(?:garage|upload|my\/video)(?:\/|$)/.test(path)
+      )
         return 'manage';
       if (/^live\./.test(u.host)) return 'community';
-      if (/^\/watch\//.test(u.pathname)) return 'watch';
-      if (/^\/(?:search|tag|ranking|genre)(?:\/|$)/.test(u.pathname)) return 'find';
-      if (/^\/(?:my|user|mylist|series)(?:\/|$)/.test(u.pathname)) return 'library';
+      if (/^\/watch\//.test(path)) return 'watch';
+      if (/^\/(?:search|tag|ranking|genre)(?:\/|$)/.test(path)) return 'find';
+      if (/^\/(?:my|user|mylist|series)(?:\/|$)/.test(path)) return 'library';
       return 'home';
     } catch {
       return '';
@@ -107,7 +117,8 @@ const YomeruBridge = (() => {
       if (!entry?.documentId) throw Error();
       const [current] = await chrome.tabs.query({ active: true, currentWindow: true });
       if (rev !== pending) return;
-      if (current?.id !== tab.id || current.url !== tab.url) return { error: 'switch' };
+      if (current?.id !== tab.id || current.windowId !== tab.windowId || current.url !== tab.url)
+        return { error: 'switch' };
       const doc = entry.documentId;
       s = { tabId: tab.id, win: tab.windowId, doc, area, mode };
       const port = chrome.tabs.connect(tab.id, { name: 'yomeru-panel', documentId: doc });
@@ -129,7 +140,7 @@ const YomeruBridge = (() => {
         return;
       }
       if (!Array.isArray(rows)) throw Error();
-      return { area, mode, rows: valid(rows) };
+      return { area: s.area, mode, rows: valid(rows) };
     } catch {
       if (rev !== pending) return;
       if (session === s) stop();
@@ -150,9 +161,24 @@ const YomeruBridge = (() => {
     chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
       if (session?.win === windowId && session.tabId !== tabId) stop('switch');
     });
+    // Moving a tab into another window can keep its document and port alive.
+    const releaseTab = (tabId) => {
+      if (session?.tabId === tabId) stop('switch');
+    };
+    chrome.tabs.onDetached.addListener(releaseTab);
+    chrome.tabs.onRemoved.addListener(releaseTab);
     chrome.tabs.onUpdated.addListener((tabId, change) => {
-      if (session?.tabId === tabId && (change.status === 'loading' || (change.url && !section(change.url))))
-        stop('switch');
+      if (session?.tabId !== tabId) return;
+      // pushState may also report 'loading'. The document-scoped port and
+      // pagehide listener terminate the session on a real document change.
+      if (!change.url) return;
+      // Single-page navigation may keep the same document and port alive.
+      const area = section(change.url);
+      if (!area) return stop('switch');
+      if (area !== session.area) {
+        session.area = area;
+        changed({ type: 'area', area });
+      }
     });
     chrome.runtime.onMessage.addListener((msg, sender) => {
       const s = session;
