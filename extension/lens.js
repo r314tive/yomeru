@@ -113,8 +113,12 @@
     function walk(node) {
       for (const n of node.childNodes) {
         if (--budget < 0 || text.length > 100) return;
-        if (n.nodeType === 3) text += n.data.slice(0, 101);
-        else if (n.nodeType === 1 && !n.matches(omitted + ',[hidden]')) {
+        if (n.nodeType === 3) {
+          const value = (state?.local?.original(n) ?? n.data).slice(0, 101);
+          // A separate numeric badge is not part of the button's name.
+          if (state?.local && n.parentElement !== el && /^[\s()（）0-9０-９,.，]+$/.test(value)) continue;
+          text += value;
+        } else if (n.nodeType === 1 && !n.matches(omitted + ',[hidden]')) {
           // Responsive controls often keep both captions in the DOM.
           const style = getComputedStyle(n);
           if (style.display !== 'none' && style.visibility !== 'hidden') walk(n);
@@ -126,7 +130,9 @@
   }
   function identify(el, dictionary) {
     if (el.closest(skip) || el.matches('input[type="password"],input[type="hidden"]')) return;
-    let alt = el.getAttribute('aria-label');
+    const read = (key) => (state?.local ? state.local.original(el, key) : el.getAttribute(key));
+    if (state?.local && !state.local.allowed(el)) return;
+    let alt = read('aria-label');
     // A single short label referenced by the control, never a field value,
     // a description paragraph, or content in a comment or editor.
     const ref = el.getAttribute('aria-labelledby')?.trim();
@@ -145,7 +151,7 @@
       alt = name;
     }
     const text = caption(el);
-    const keys = [alt, text, el.getAttribute('title'), el.getAttribute('placeholder')];
+    const keys = [alt, text, read('title'), read('placeholder')];
     // A conflicting Japanese accessible name is significant, even if it is
     // not in the dictionary. Avoid falling back to a shorter visible label.
     if (alt && /[ぁ-ヿ一-龯]/u.test(alt) && (alt.length > 120 || !dictionary.has(normal(alt)))) return;
@@ -234,6 +240,8 @@
     if (!state) return;
     state.controller.abort();
     state.observer?.disconnect();
+    state.content?.stop();
+    state.local?.restore();
     cancelAnimationFrame(state.frame);
     clearTimeout(state.timer);
     clearTimeout(state.fade);
@@ -265,7 +273,7 @@
     const activeModal = document.activeElement?.closest('dialog:modal');
     s.modal =
       activeModal && s.scope.contains(activeModal) ? activeModal : s.scope.querySelector('dialog:modal');
-    for (const el of (s.modal || s.scope).querySelectorAll(control)) {
+    for (const el of (s.modal || s.scope).querySelectorAll(s.controls)) {
       const row = identify(el, s.dictionary);
       if (!row) continue;
       // Avoid duplicate marks for a labelled SVG wrapper inside a button.
@@ -275,6 +283,9 @@
       if (!groups.has(row[0])) groups.set(row[0], []);
       groups.get(row[0]).push(el);
     }
+    s.local?.apply(hits, s.scope);
+    // Drop our own synchronous substitutions, never schedule a restore/translate loop.
+    if (s.local) s.observer?.takeRecords();
     s.hits = hits;
     s.groups = groups;
     if (s.target && hits.get(s.target) !== s.targetRow) s.target = null;
@@ -296,7 +307,7 @@
   function place(el, x, y, w, h) {
     Object.assign(el.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
   }
-  function positionCard(ui, r) {
+  function positionCard(ui, r, reading = false) {
     const w = ui.card.offsetWidth,
       h = ui.card.offsetHeight;
     const clamp = (x, limit) => Math.max(8, Math.min(limit - 8, x));
@@ -317,7 +328,7 @@
       [r.right + 9, y],
       [r.left - w - 9, y],
     ];
-    if (sample && r.bottom + 9 + h > sample.bottom) [sides[0], sides[1]] = [sides[1], sides[0]];
+    if (!reading && sample && r.bottom + 9 + h > sample.bottom) [sides[0], sides[1]] = [sides[1], sides[0]];
     const spot = sides.find(
       ([a, b]) => a >= 8 && b >= 8 && a + w <= innerWidth - 8 && b + h <= innerHeight - 8,
     );
@@ -361,7 +372,7 @@
             ? 'Выбери надпись   ·   Esc — выход'
             : 'Pick a label   ·   Esc to exit';
     let n = 0;
-    if (s.mode !== 'list') {
+    if (s.mode === 'pick' || s.mode === 'labels') {
       const positions = [];
       for (const el of s.hits.keys()) {
         const r = el.getBoundingClientRect();
@@ -380,6 +391,18 @@
       }
     }
     while (ui.markers.childElementCount > n) ui.markers.lastChild.remove();
+    const reading = s.content?.current();
+    ui.host.toggleAttribute('data-yomeru-reading', Boolean(reading));
+    if (reading) {
+      ui.ring.hidden = true;
+      ui.card.hidden = false;
+      ui.jp.textContent = reading.text;
+      ui.pronunciation.textContent = s.ru ? 'Ромадзи · примерное чтение' : 'Rōmaji · estimated reading';
+      ui.label.lang = 'ja-Latn';
+      ui.label.textContent = reading.latin;
+      positionCard(ui, reading.rect, true);
+      return;
+    }
     const row = s.hits.get(s.target);
     const r = row && s.target.getBoundingClientRect();
     if (!r || !inView(r)) {
@@ -388,7 +411,8 @@
     }
     ui.ring.hidden = ui.card.hidden = false;
     place(ui.ring, r.left - 3, r.top - 3, r.width + 6, r.height + 6);
-    if (ui.jp.textContent !== row[0]) {
+    if (ui.jp.textContent !== row[0] || ui.label.lang === 'ja-Latn') {
+      ui.label.lang = s.ru ? 'ru' : 'en';
       ui.jp.textContent = row[0];
       ui.pronunciation.textContent = row.slice(2, 4).filter(Boolean).join(' · ');
       ui.label.textContent = row[1];
@@ -419,29 +443,36 @@
     target(el, true);
     return true;
   }
-  function start({ terms, lang, mode, root, onEvent } = {}) {
+  function start({ terms, lang, mode, root, onEvent, nativeTerms, readings = false } = {}) {
     stop();
-    if (!Array.isArray(terms) || !['pick', 'labels', 'list'].includes(mode)) return [];
+    if (!Array.isArray(terms) || !['pick', 'labels', 'list', 'native'].includes(mode)) return [];
+    const native = mode === 'native';
+    if (native && (!['ru', 'en'].includes(lang) || !Array.isArray(nativeTerms) || !globalThis.YomeruNative))
+      return [];
     const scope = root || document;
     if (!scope?.isConnected) return [];
     const dictionary = new Map();
-    for (const row of terms) {
+    const entries = native ? nativeTerms.map((t) => [t[0], t[lang === 'ru' ? 1 : 2], t[3] || '', '']) : terms;
+    for (const row of entries) {
       if (!Array.isArray(row) || !row[0] || !row[1]) continue;
       const key = normal(row[0]);
       dictionary.set(key, dictionary.has(key) ? null : row.slice(0, 4));
     }
-    for (const [variant, canonical] of [
-      ['動画を投稿する', '動画投稿'],
-      ['動画を投稿', '動画投稿'],
-      ['いいね', 'いいね！'],
-      ['プレイヤー設定', 'プレーヤー設定'],
-    ]) {
-      if (!dictionary.has(normal(variant)) && dictionary.has(normal(canonical)))
-        dictionary.set(normal(variant), dictionary.get(normal(canonical)));
-    }
+    if (!native)
+      for (const [variant, canonical] of [
+        ['動画を投稿する', '動画投稿'],
+        ['動画を投稿', '動画投稿'],
+        ['いいね', 'いいね！'],
+        ['プレイヤー設定', 'プレーヤー設定'],
+      ]) {
+        if (!dictionary.has(normal(variant)) && dictionary.has(normal(canonical)))
+          dictionary.set(normal(variant), dictionary.get(normal(canonical)));
+      }
     const s = (state = {
       scope,
       dictionary,
+      local: native ? globalThis.YomeruNative.create(normal, dictionary, privateArea) : null,
+      controls: native ? control + ',' + globalThis.YomeruNative.extra : control,
       ru: lang === 'ru',
       ja: lang === 'ja',
       mode,
@@ -454,6 +485,9 @@
     const listen = (event, fn) =>
       window.addEventListener(event, fn, { capture: true, signal: s.controller.signal });
     const inside = (el) => el instanceof Element && scope.contains(el) && !s.ui?.host.contains(el);
+    if (native && readings && globalThis.YomeruReadings) {
+      s.content = globalThis.YomeruReadings.attach({ scope, inside, listen, draw: scheduleDraw });
+    }
     function hit(el) {
       if (!inside(el)) return null;
       for (let t = el; t && t !== scope; t = t.parentElement) {
@@ -480,6 +514,10 @@
     function hover(e) {
       if (s.mode === 'list') return;
       const el = hit(e.target);
+      if (s.local && !el) {
+        if (s.target) target(null);
+        return;
+      }
       if (el !== s.target) target(el);
     }
     function choose(el) {
@@ -582,7 +620,9 @@
       if (state === s && before !== s.signature) emit({ type: 'yomeru:change' });
     };
     s.observer = new MutationObserver((records) => {
-      if (state !== s || s.timer) return;
+      if (state !== s) return;
+      s.content?.update(records);
+      if (s.timer) return;
       const relevant = records.some((r) => {
         const owner = r.target.nodeType === 1 ? r.target : r.target.parentElement;
         if (!owner || owner === s.ui?.host) return false;
@@ -605,15 +645,16 @@
           [...s.missingNames].some((id) => scope.contains(document.getElementById(id)))
         )
           return true;
-        if (r.type === 'characterData') return !!owner.closest(control);
+        if (r.type === 'characterData') return !!owner.closest(s.controls);
         if (r.type === 'attributes')
-          return !!owner.closest(control) || !!owner.querySelector(control) || s.hits.has(owner);
-        if (owner.closest(control)) return true;
+          return !!owner.closest(s.controls) || !!owner.querySelector(s.controls) || s.hits.has(owner);
+        if (owner.closest(s.controls)) return true;
         return [...r.addedNodes, ...r.removedNodes].some(
-          (n) => n.nodeType === 1 && n !== s.ui?.host && (n.matches(control) || n.querySelector(control)),
+          (n) =>
+            n.nodeType === 1 && n !== s.ui?.host && (n.matches(s.controls) || n.querySelector(s.controls)),
         );
       });
-      if (relevant) s.timer = setTimeout(changed, 280);
+      if (relevant) s.timer = setTimeout(changed, s.local ? 95 : 280);
     });
     s.observer.observe(scope, {
       subtree: true,
@@ -638,6 +679,11 @@
         'role',
         'title',
         'placeholder',
+        'translate',
+        'label',
+        'value',
+        'data-video-title',
+        'data-author',
         'hidden',
         'aria-hidden',
         'disabled',

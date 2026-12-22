@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Yomeru · ニコニコ動画",
-  "version": "0.3.0",
-  "description": "Learn Niconico in Japanese, English and Russian. On-page hints, guides, offline screenshot lookup and a practice upload.",
+  "version": "0.4.0",
+  "description": "Read Niconico controls in English or Russian. Local rōmaji for titles, Japanese hints, screenshot lookup and upload practice.",
   "minimum_chrome_version": "116",
   "permissions": [
     "sidePanel",

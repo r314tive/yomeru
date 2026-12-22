@@ -97,7 +97,7 @@ const YomeruBridge = (() => {
       })
       .then((entries) => entries[0]?.result);
   }
-  async function connect(mode, lang) {
+  async function connect(mode, lang, readings = true) {
     stop();
     const rev = pending;
     if (!available) return { error: 'offline' };
@@ -109,9 +109,14 @@ const YomeruBridge = (() => {
       const area = section(tab.url);
       if (!area || !Number.isInteger(tab.id)) return { error: 'site' };
       // Pin the isolated script and cleanup port to a single top-level document.
+      const files = ['lens.js', 'lifetime.js'];
+      if (mode === 'native') {
+        files.unshift('native.js');
+        if (readings) files.unshift('native-data.js', 'reading-engine.js', 'readings.js');
+      }
       const [entry] = await chrome.scripting.executeScript({
         target: { tabId: tab.id },
-        files: ['lens.js', 'lifetime.js'],
+        files,
       });
       if (rev !== pending) return;
       if (!entry?.documentId) throw Error();
@@ -134,7 +139,8 @@ const YomeruBridge = (() => {
         t[6],
         romaji(t[6]),
       ]);
-      const rows = await invoke(s, 'start', { terms, lang, mode });
+      const nativeTerms = mode === 'native' ? YomeruReadings.controls(NATIVE_TERMS) : null;
+      const rows = await invoke(s, 'start', { terms, lang, mode, nativeTerms, readings });
       if (session !== s) {
         if (session?.doc !== s.doc) void invoke(s, 'stop').catch(() => {});
         return;

@@ -100,10 +100,19 @@
     el.setAttribute('aria-label', name);
   }
   const rehearse = () =>
-    '<button class="rehearse" data-a="rehearse">' + ico('upload', 20) +
-    '<span><b>' + tx('Потренироваться в загрузке', 'Practise uploading', '動画投稿を練習') +
-    '</b><small>' + tx('Пробный ролик · без публикации', 'Sample video · nothing is posted', 'サンプル動画のみ・投稿されません') +
-    '</small></span>' + ico('right', 16) + '</button>';
+    '<button class="rehearse" data-a="rehearse">' +
+    ico('upload', 20) +
+    '<span><b>' +
+    tx('Потренироваться в загрузке', 'Practise uploading', '動画投稿を練習') +
+    '</b><small>' +
+    tx(
+      'Пробный ролик · без публикации',
+      'Sample video · nothing is posted',
+      'サンプル動画のみ・投稿されません',
+    ) +
+    '</small></span>' +
+    ico('right', 16) +
+    '</button>';
   const pages = createPageTools({
     tx,
     word,
@@ -144,7 +153,7 @@
       tx('Перевод на устройстве', 'On-device lookup') +
       '</span><button data-a="about">' +
       tx('О словаре', 'About') +
-      ' · 0.3.0</button>';
+      ' · 0.4.0</button>';
     render();
   }
   function render() {
@@ -272,7 +281,9 @@
         'Выполняй шаги на Niconico. Здесь нажми на название кнопки, чтобы узнать, как оно читается.',
         'Follow the steps on Niconico. Select a label here to see how to read it.',
       ) +
-      '</div>' + (['upload','timer','visibility','taglock'].includes(l.id) ? rehearse() : '') + '<ol>' +
+      '</div>' +
+      (['upload', 'timer', 'visibility', 'taglock'].includes(l.id) ? rehearse() : '') +
+      '<ol>' +
       steps +
       '</ol><div class="hint"><b>' +
       ico('info', 15) +
@@ -492,7 +503,7 @@
   }
   function info() {
     show(
-      'Yomeru · 0.3.0',
+      'Yomeru · 0.4.0',
       '<h2>' +
         tx('Японский на Niconico', 'Japanese on Niconico') +
         '</h2><p>' +
@@ -504,6 +515,12 @@
         tx(
           'В расширении кнопка «Найти кнопки» запускает поиск знакомых надписей на текущей странице Niconico. Перевод и распознавание снимков работают локально. Чтобы убрать подсказки, нажми Esc на странице. Важные действия сверяй с оригиналом.',
           'In the extension, Find controls looks for familiar labels on the current Niconico page. Translation and screenshot recognition run locally. Press Esc on the page to turn hints off. Check important actions against the original.',
+        ) +
+        '</p><p>' +
+        tx(
+          'Выбери RU или EN и нажми «Перевести страницу». Знакомые кнопки изменятся прямо на сайте. Наведи курсор на имя или заголовок либо выдели короткую фразу для примерного чтения. Текст обрабатывается в этой вкладке.',
+          'Choose EN or RU and click Translate page. Matching controls change in place. Hover over a title or creator name, or select a short phrase for an estimated reading. Text stays in this tab.',
+          'EN または RU を選ぶと、対応するボタンを直接翻訳できます。動画名や投稿者名にカーソルを合わせるか、短い文章を選択するとローマ字の読み方が表示されます。読みは推定で、処理はこのタブ内で完結します。',
         ) +
         '</p><details><summary>' +
         tx('Как подключить в Chrome', 'Add to Chrome') +
@@ -528,7 +545,7 @@
             attr(name) +
             '</a></li>',
         ).join('') +
-        '</ul><a href="ocr/NOTICES.txt" target="_blank" rel="noopener">Tesseract OCR</a> · <a href="ocr/TOOLCHAIN.txt" target="_blank" rel="noopener">Toolchain</a> · <a href="fonts/Onest.txt" target="_blank" rel="noopener">Onest</a> · <a href="fonts/Japanese.txt" target="_blank" rel="noopener">Noto Sans JP</a></details>',
+        '</ul><a href="ocr/NOTICES.txt" target="_blank" rel="noopener">Tesseract OCR</a> · <a href="ocr/TOOLCHAIN.txt" target="_blank" rel="noopener">Toolchain</a> · <a href="fonts/Onest.txt" target="_blank" rel="noopener">Onest</a> · <a href="fonts/Japanese.txt" target="_blank" rel="noopener">Noto Sans JP</a> · <a href="IPADIC.txt" target="_blank" rel="noopener">MeCab IPADIC</a></details>',
       'info',
     );
   }
@@ -863,7 +880,11 @@
     }
   });
   function startTraining() {
-    show(tx('Тренажёр загрузки', 'Upload practice', '動画投稿の練習'), '<div id="training"></div>', 'training');
+    show(
+      tx('Тренажёр загрузки', 'Upload practice', '動画投稿の練習'),
+      '<div id="training"></div>',
+      'training',
+    );
     yomeruTraining({ root: $('#training'), tx, attr, ico, pick, close: () => modal.close() });
   }
   refresh();

@@ -87,7 +87,7 @@ const yomeruDictionary = (() => {
   });
   function read(text) {
     // The direction particle へ in 次へ is pronounced "e".
-    const src = kana(text).replace(/^つぎへ$/u, 'つぎえ');
+    const src = kana(text).replace(/^(つぎ|まえ)へ$/u, '$1え');
     let output = '',
       double = false;
     for (let i = 0; i < src.length; i++) {

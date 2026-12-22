@@ -125,16 +125,32 @@ html:lang(ja) .wordMain .meaning {
   margin: 5px 0 10px;
   color: var(--soft);
 }
-.connect .connectGo {
-  background: var(--action);
-  color: white;
-  padding: 8px 15px;
-  min-height: 36px;
-  font-weight: 640;
-  font-size: 14px;
-  border-radius: 4px;
+.connectActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
 }
-.connect .connectGo:hover:not(:disabled) {
+.connectActions button {
+  flex: 1 1 max-content;
+  padding: 7px 10px;
+  min-height: 36px;
+  font-weight: 620;
+  font-size: 13px;
+  border-radius: 4px;
+  text-align: center;
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.connectActions .connectGo:hover:not(:disabled) {
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.connectActions button:first-child {
+  color: white;
+  background: var(--action);
+  box-shadow: none;
+}
+.connectActions button:first-child:hover:not(:disabled) {
   background: var(--hover);
   color: white;
 }
@@ -175,6 +191,19 @@ html:lang(ja) .wordMain .meaning {
 }
 .live button.muted {
   min-height: 32px;
+}
+.readingTools {
+  margin: 8px 0 0;
+  padding: 3px 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.readingTools p {
+  color: var(--soft);
+  margin: 0 0 8px;
+  font-size: 13px;
+  max-width: 65ch;
 }
 .locate {
   min-width: 34px;
@@ -258,6 +287,7 @@ html:lang(ja) .wordMain .meaning {
   overflow: hidden;
   background: linear-gradient(176deg, var(--sky), var(--horizon) 76%);
   aspect-ratio: 2.35;
+  width: 100%;
   min-height: 119px;
   color: white;
 }
@@ -394,6 +424,26 @@ html:lang(ja) .wordMain .meaning {
   background: var(--card);
   border: 1px solid var(--line);
 }
+.sampleLabels.translated button {
+  font-family: Onest, NicoJ, sans-serif;
+  max-width: 100%;
+  min-width: 0;
+  line-height: 1.3;
+  text-align: center;
+}
+.sampleLabels .videoTitle {
+  display: block;
+  padding: 8px 12px;
+  color: var(--ink);
+  background: var(--card);
+  text-decoration: underline dotted var(--accent);
+  text-underline-offset: 3px;
+  font-weight: 650;
+  cursor: help;
+}
+.sampleLabels .videoTitle:focus-visible {
+  outline-offset: -3px;
+}
 .sampleLabels button:hover:not(:disabled) {
   color: var(--accent);
   border-color: var(--accent);
@@ -422,24 +472,45 @@ html:lang(ja) .wordMain .meaning {
   background: var(--action);
   border-color: transparent;
 }
-.demoHints {
+.demoTop {
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.demoTools {
+  display: flex;
+  gap: 13px;
+  flex-wrap: wrap;
+}
+.demoTools button,
+.readingToggle {
   color: var(--soft);
   font-size: 12px;
   min-height: 32px;
   gap: 6px;
   flex-shrink: 0;
 }
-.demoHints::before {
+.readingToggle {
+  width: 100%;
+  font-size: 13px;
+  font-weight: 620;
+  justify-content: space-between;
+  flex-direction: row-reverse;
+}
+.demoTools button::before,
+.readingToggle::before {
   content: '';
   width: 26px;
+  flex-shrink: 0;
   height: 16px;
   border-radius: 10px;
   background: radial-gradient(circle at 8px 8px, white 5px, transparent 6px), #737a80;
 }
-.demoHints[aria-pressed='true'] {
+.demoTools button[aria-pressed='true'],
+.readingToggle[aria-pressed='true'] {
   color: var(--accent);
 }
-.demoHints[aria-pressed='true']::before {
+.demoTools button[aria-pressed='true']::before,
+.readingToggle[aria-pressed='true']::before {
   background: radial-gradient(circle at 18px 8px, white 5px, transparent 6px), var(--action);
 }
 .sampleRow {
@@ -624,16 +695,18 @@ html:lang(ja) .wordMain .meaning {
     border-left: 1px solid var(--line);
   }
   .connect {
-    padding: 24px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: center;
+    gap: 28px;
+    padding: 19px 24px;
   }
   .connect p {
-    max-width: 60%;
+    max-width: 55ch;
+    margin-bottom: 0;
   }
-  .connectGo {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    right: 27px;
+  .connectActions {
+    flex-direction: column;
   }
   .walk {
     position: sticky;
@@ -652,6 +725,11 @@ html:lang(ja) .wordMain .meaning {
     display: none;
   }
 }
+@media (max-width: 420px) {
+  .modes svg {
+    display: none;
+  }
+}
 @media (max-width: 388px) {
   #tabs button {
     font-size: 12px;
@@ -661,14 +739,17 @@ html:lang(ja) .wordMain .meaning {
     font-size: 12px;
     padding: 0 4px;
   }
-  .modes svg {
-    display: none;
-  }
   .demoTabs {
     gap: 0;
   }
 }
 @media (max-width: 335px) {
+  .demoTools {
+    gap: 8px;
+  }
+  .modes button {
+    padding: 0 2px;
+  }
   #tabs {
     gap: 3px;
   }

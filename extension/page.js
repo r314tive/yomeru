@@ -19,15 +19,16 @@ function createPageTools({
   const bridge = YomeruBridge;
   let live = null,
     example = 0,
-    sampleHints = false,
+    sampleMode = '',
     selected = 0,
     message = '',
-    busy = false,
+    pendingMode = '',
+    readings = true,
     stateNo = 0;
   const samples = [
     ['Плеер', 'Player', '再生 再生速度 画質 コメント表示 設定', 'player'],
     ['Поиск', 'Search', '検索 タグ検索 絞り込み 並び替え ランキング', 'results'],
-    ['Чат', 'Chat', 'コメントリスト コメント設定 NGワード うぽつ ニコる', 'talk'],
+    ['Чат', 'Chat', 'コメントリスト コメント設定 NGワード コメント非表示 ニコる', 'talk'],
     ['Моё', 'Library', 'あとで見る マイリスト 視聴履歴 フォロー新着 シリーズ', 'save'],
     ['Автор', 'Studio', '投稿動画 動画投稿 下書き 公開設定 タイマー公開', 'upload'],
   ];
@@ -41,15 +42,15 @@ function createPageTools({
   };
   const notices = {
     grant: [
-      'Открой Niconico и нажми значок Yomeru на панели Chrome в этой вкладке. Затем повтори поиск кнопок.',
-      'Open Niconico and click the Yomeru toolbar icon in that tab. Then scan again.',
+      'Открой Niconico и нажми значок Yomeru на панели Chrome в этой вкладке. Затем попробуй снова.',
+      'Open Niconico and click the Yomeru toolbar icon in that tab. Then try again.',
     ],
     site: [
-      'Открой страницу видео, поиска или кабинета на Niconico. На других сайтах подсказки отключены.',
-      'Open Niconico’s video, search or creator pages. Page hints are disabled on other sites.',
+      'Открой страницу видео, поиска или кабинета на Niconico. На других сайтах Yomeru не работает.',
+      'Open a Niconico video, search or creator page. Yomeru only works on Niconico.',
     ],
-    switch: ['Вкладка изменилась. Подсказки отключены.', 'The tab changed. Page hints are off.'],
-    ended: ['Подсказки отключены.', 'Hints are off.'],
+    switch: ['Вкладка изменилась. Yomeru отключён.', 'The tab changed. Yomeru disconnected.'],
+    ended: ['Yomeru отключён. На странице снова оригинал.', 'Yomeru disconnected. Original labels restored.'],
     offline: [
       'Здесь можно потренироваться. Для работы на сайте открой расширение в Chrome.',
       'This is a practice page. Use the Chrome extension for live hints.',
@@ -151,10 +152,15 @@ function createPageTools({
       })
       .join('') ||
     '<p class="pageEmpty">' +
-      tx(
-        'Знакомых кнопок пока нет. Раскрой меню или попробуй распознать фрагмент скриншота.',
-        'No known labels yet. Open a menu or try a cropped screenshot.',
-      ) +
+      (live?.mode === 'native' && lang() !== 'ja'
+        ? tx(
+            'В списке появятся кнопки из словаря. Чтобы увидеть больше, раскрой меню на Niconico.',
+            'Buttons with dictionary entries appear here. Open a menu on Niconico to see more.',
+          )
+        : tx(
+            'Знакомых кнопок пока нет. Раскрой меню или попробуй распознать фрагмент скриншота.',
+            'No known labels yet. Open a menu or try a cropped screenshot.',
+          )) +
       '</p>';
   // A fixed set of labelled controls for each local exercise. No site actions here.
   function samplePanel(labels, key) {
@@ -175,7 +181,10 @@ function createPageTools({
           item(2) +
           item(3) +
           item(4) +
-          '</div>'
+          '</div>' +
+          (sampleMode === 'native'
+            ? '<a class="videoTitle" data-yomeru-sample-title tabindex="0" lang="ja">星の海 / 初音ミク</a>'
+            : '')
         );
       case 1:
         return (
@@ -242,36 +251,98 @@ function createPageTools({
         );
     }
   }
+  function instructions(mode) {
+    if (mode === 'native')
+      return tx(
+        'Наведи на перевод, чтобы увидеть оригинал. «Список» вернёт японские надписи без отключения.',
+        'Hover over a translation to see the original. Choose List to restore Japanese labels without disconnecting.',
+      );
+    if (mode === 'pick')
+      return tx(
+        'Выбери подчёркнутую надпись. Другие кнопки могут сработать на сайте. Esc — выход.',
+        'Choose an underlined label. Other controls may still act on the site. Esc exits.',
+      );
+    if (mode === 'labels')
+      return tx(
+        'Наведи курсор на кнопку на сайте. Клики работают как обычно.',
+        'Hover over a control on the site. Clicks still work normally.',
+      );
+    return tx(
+      'Нажми на название для перевода или на прицел, чтобы найти кнопку на странице.',
+      'Select a label for its meaning or use the target to locate it on the page.',
+    );
+  }
+  function readingTools() {
+    return (
+      '<div class="readingTools">' +
+      action('readings', tx('Ромадзи для названий', 'Rōmaji for titles'), null, 'readingToggle', readings) +
+      (readings
+        ? '<p>' +
+          tx(
+            'Наведи на название видео или имя автора либо выдели фразу. Чтение в подсказке примерное.',
+            'Hover over a video title or creator name, or select a phrase. The pop-up shows an approximate reading.',
+          ) +
+          '</p>'
+        : '') +
+      '</div>'
+    );
+  }
+  function connectPanel() {
+    if (!bridge.available) return '';
+    const japanese = lang() === 'ja';
+    return (
+      '<div class="connect"><div><h2>' +
+      tx('Niconico на русском', 'Niconico in English', 'このページのボタンを調べる') +
+      '</h2><p>' +
+      tx(
+        'Знакомые кнопки и меню будут на русском до отключения. Комментарии и названия видео останутся как есть.',
+        'Known buttons and menus appear in English until you disconnect. Comments and video titles stay as they are.',
+        'ニコニコのボタンを探して、読み方と対訳を確認できます。画面上の表記を翻訳するには、上の言語を EN または RU に切り替えてください。',
+      ) +
+      '</p></div><div class="connectActions">' +
+      (japanese
+        ? ''
+        : action(
+            'native',
+            pendingMode === 'native'
+              ? tx('Перевожу…', 'Translating…')
+              : tx('Перевести страницу', 'Translate page'),
+            'page',
+            'connectNative',
+          )) +
+      action(
+        'list',
+        pendingMode === 'list' ? tx('Ищу…', 'Scanning…') : tx('Найти кнопки', 'Find controls'),
+        'find',
+        'connectGo',
+      ) +
+      '</div></div>'
+    );
+  }
   function paint() {
     if (live) {
-      const mode = live.mode;
+      const mode = live.mode === 'native' && lang() === 'ja' ? 'list' : live.mode;
       root.innerHTML =
         '<section class="live"><div class="liveTop"><span class="eyebrow"><i></i>' +
         tx(...areas[live.area]) +
         '</span>' +
-        action('off', tx('Отключить', 'Stop'), 'close', 'muted') +
+        action(
+          'off',
+          mode === 'native' ? tx('Вернуть оригинал', 'Restore original') : tx('Отключить', 'Stop'),
+          'close',
+          'muted',
+        ) +
         '</div>' +
         '<div class="modes">' +
         action('list', tx('Список', 'List'), 'words', '', mode === 'list') +
+        (lang() === 'ja' ? '' : action('native', tx('Перевод', 'Translate'), 'page', '', mode === 'native')) +
         action('labels', tx('Подсказки', 'Hints'), 'info', '', mode === 'labels') +
         action('pick', tx('Указать', 'Pick'), 'target', '', mode === 'pick') +
         '</div>' +
         '<p class="explain">' +
-        (mode === 'pick'
-          ? tx(
-              'Выбери подчёркнутую надпись. Другие кнопки могут сработать на сайте. Esc — выход.',
-              'Choose an underlined label. Other controls may still act on the site. Esc exits.',
-            )
-          : mode === 'labels'
-            ? tx(
-                'Наведи курсор на кнопку на сайте. Клики работают как обычно.',
-                'Hover over a control on the site. Clicks still work normally.',
-              )
-            : tx(
-                'Нажми на название для перевода или на прицел, чтобы найти кнопку на странице.',
-                'Select a label for its meaning or use the target to locate it on the page.',
-              )) +
+        instructions(mode) +
         '</p>' +
+        (mode === 'native' ? readingTools() : '') +
         status() +
         '<div class="onpage"><h2>' +
         tx('На странице', 'On this page') +
@@ -290,33 +361,20 @@ function createPageTools({
       i = idx.get(key),
       t = TERMS[i];
     const route = LESSONS.findIndex((l) => l.id === guideId);
-    const top = bridge.available
-      ? '<div class="connect"><h2>' +
-        tx('Что на этой странице?', 'What’s on this page?') +
-        '</h2><p>' +
-        tx(
-          'Найди японские кнопки. Включи «Подсказки», чтобы видеть перевод при наведении.',
-          'Find Japanese controls. Switch on Hints to see translations as you hover.',
-        ) +
-        '</p>' +
-        action(
-          'list',
-          busy ? tx('Ищу…', 'Scanning…') : tx('Найти кнопки', 'Find controls'),
-          'find',
-          'connectGo',
-        ) +
-        '</div>'
-      : '';
+    const demoNative = sampleMode === 'native';
     root.innerHTML =
       '<div class="reader">' +
-      top +
+      connectPanel() +
       status() +
       rehearse() +
-      '<div class="sandbox"><div class="onpage"><h2>' +
-      tx('Попробуй на примере', 'Try a sample') +
-      '</h2>' +
-      action('demoHints', tx('Подсказки', 'Hints'), null, 'demoHints', sampleHints) +
-      '</div><div class="demoTabs">' +
+      '<div class="sandbox"><div class="onpage demoTop"><h2>' +
+      tx('Пример', 'Try a sample') +
+      '</h2><div class="demoTools">' +
+      (lang() === 'ja'
+        ? ''
+        : action('demoNative', tx('Перевод', 'Translate'), null, 'demoNative', demoNative)) +
+      action('demoHints', tx('Подсказки', 'Hints'), null, 'demoHints', sampleMode === 'labels') +
+      '</div></div><div class="demoTabs">' +
       samples
         .map(([a, b], n) =>
           action('ex' + n, tx(a, b, ['再生', '検索', '会話', '保存', '投稿'][n]), null, '', n === example),
@@ -324,6 +382,7 @@ function createPageTools({
         .join('') +
       '</div><div class="sandboxGrid"><div class="demoFrame"><div class="sampleLabels s' +
       example +
+      (demoNative ? ' translated' : '') +
       '" lang="ja">' +
       samplePanel(labels, key) +
       '</div></div>' +
@@ -334,9 +393,8 @@ function createPageTools({
       '</div>' +
       '<div class="ruby" lang="ja">' +
       t[6] +
-      ' <span>· ' +
-      romaji(t[6]) +
-      '</span></div>' +
+      (demoNative ? '' : ' <span>· ' + romaji(t[6]) + '</span>') +
+      '</div>' +
       '<h3>' +
       attr(word(t)) +
       '</h3><p>' +
@@ -358,47 +416,64 @@ function createPageTools({
       ico('right', 16) +
       '</button></div>' +
       '<div class="guidehelp">' +
-      (sampleHints
-        ? tx(
-            'Наведи курсор на японскую кнопку или перейди к ней клавишей Tab.',
-            'Hover over a Japanese button or focus it with Tab.',
-            'デモのボタンにカーソルを合わせるか、Tab キーで移動してください。',
-          )
-        : tx(
-            'Нажимай японские кнопки в примере. Действия на сайте выполняешь только ты.',
-            'Try the Japanese labels above. Only you perform actions on the site.',
-          )) +
+      (demoNative
+        ? example === 0
+          ? tx(
+              'Наведи на японское название под плеером или выбери его клавишей Tab. В подсказке появится примерное чтение латиницей.',
+              'Hover over the Japanese title under the player or focus it with Tab to see an approximate reading in Latin letters.',
+            )
+          : tx(
+              'Наведи на перевод, чтобы увидеть японскую надпись. Выключи «Перевод», чтобы вернуть оригинал.',
+              'Hover over a translation to see the Japanese label. Turn off Translate to restore the original.',
+            )
+        : sampleMode === 'labels'
+          ? tx(
+              'Наведи курсор на японскую кнопку или перейди к ней клавишей Tab.',
+              'Hover over a Japanese button or focus it with Tab.',
+              'デモのボタンにカーソルを合わせるか、Tab キーで移動してください。',
+            )
+          : tx(
+              'Нажимай японские кнопки в примере. Действия на сайте выполняешь только ты.',
+              'Try the Japanese labels above. Only you perform actions on the site.',
+            )) +
       '</div></div></div>';
-    if (sampleHints) {
+    if (sampleMode) {
       YomeruLens.start({
         root: root.querySelector('.sampleLabels'),
         lang: lang(),
-        mode: 'labels',
+        mode: sampleMode,
+        readings: true,
+        nativeTerms: demoNative ? YomeruReadings.controls(NATIVE_TERMS) : undefined,
         terms: labels.map((ja) => {
           const entry = TERMS[idx.get(ja)];
-          return [ja, word(entry), entry[6], romaji(entry[6])];
+          return demoNative ? [ja, word(entry)] : [ja, word(entry), entry[6], romaji(entry[6])];
         }),
         onEvent(evt) {
           if (evt.type !== 'yomeru:stop') return;
-          sampleHints = false;
+          sampleMode = '';
           renderPage();
-          root.querySelector('.demoHints')?.focus({ preventScroll: true });
+          root.querySelector(demoNative ? '.demoNative' : '.demoHints')?.focus({ preventScroll: true });
         },
       });
     }
   }
   async function connect(mode) {
+    if (mode === 'native' && lang() === 'ja') mode = 'list';
     const rev = ++stateNo;
     message = '';
-    busy = true;
+    pendingMode = mode;
+    sampleMode = '';
     renderPage();
-    const result = await bridge.connect(mode, lang());
+    const result = await bridge.connect(mode, lang(), readings);
     if (rev !== stateNo) return;
-    busy = false;
+    pendingMode = '';
     live = result?.rows ? result : null;
     message = result?.error || (live ? '' : 'grant');
     if (live) syncLocators();
-    else document.querySelectorAll('[data-a="locate"]').forEach((el) => el.remove());
+    else {
+      readings = true;
+      document.querySelectorAll('[data-a="locate"]').forEach((el) => el.remove());
+    }
     renderPage();
   }
   async function perform(what, v) {
@@ -416,15 +491,27 @@ function createPageTools({
       }
       return;
     }
-    if (busy && ['list', 'pick', 'labels', 'refresh'].includes(v)) return;
+    if (pendingMode && ['list', 'native', 'pick', 'labels', 'refresh', 'readings'].includes(v)) return;
+    if (v === 'readings') {
+      if (live?.mode !== 'native' || lang() === 'ja') return;
+      readings = !readings;
+      await connect('native');
+      if (isPage() && document.activeElement === document.body)
+        root.querySelector('.readingToggle')?.focus({ preventScroll: true });
+      return;
+    }
     if (v === 'off') {
       stateNo++;
       bridge.stop();
       live = null;
-      busy = false;
+      pendingMode = '';
+      readings = true;
       message = 'ended';
-    } else if (v === 'demoHints') sampleHints = !sampleHints;
-    else if (v.startsWith('ex')) {
+    } else if (v === 'demoNative' || v === 'demoHints') {
+      if (v === 'demoNative' && lang() === 'ja') return;
+      const next = v === 'demoNative' ? 'native' : 'labels';
+      sampleMode = sampleMode === next ? '' : next;
+    } else if (v.startsWith('ex')) {
       example = Number(v.slice(2));
       selected = 0;
     } else if (v.startsWith('word')) selected = Number(v.slice(4));
@@ -441,7 +528,8 @@ function createPageTools({
     if (evt.type === 'stop') {
       stateNo++;
       live = null;
-      busy = false;
+      pendingMode = '';
+      readings = true;
       message = evt.reason;
       document.querySelectorAll('[data-a="locate"]').forEach((el) => el.remove());
       renderPage();
@@ -478,7 +566,8 @@ function createPageTools({
     locateTerm,
     perform,
     language() {
-      if (live) connect(live.mode);
+      if (sampleMode === 'native' && lang() === 'ja') sampleMode = '';
+      if (pendingMode || live) connect(pendingMode || live.mode);
     },
   };
 }

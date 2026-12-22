@@ -94,12 +94,12 @@ const JA = Object.freeze({
   Studio: '投稿',
   Watch: '視聴',
   Niconico: 'ニコニコ',
-  'Open Niconico and click the Yomeru toolbar icon in that tab. Then scan again.':
+  'Open Niconico and click the Yomeru toolbar icon in that tab. Then try again.':
     'ニコニコを開いたタブで Chrome のツールバーから Yomeru を押し、もう一度お試しください。',
-  'Open Niconico’s video, search or creator pages. Page hints are disabled on other sites.':
+  'Open a Niconico video, search or creator page. Yomeru only works on Niconico.':
     'ニコニコの視聴、検索、動画管理ページでお試しください。他のサイトでは利用できません。',
-  'The tab changed. Page hints are off.': 'タブの変更によりガイドを終了しました。',
-  'Hints are off.': 'ガイドを終了しました。',
+  'The tab changed. Yomeru disconnected.': 'タブの変更によりガイドを終了しました。',
+  'Yomeru disconnected. Original labels restored.': 'ガイドを終了しました。',
   'This is a practice page. Use the Chrome extension for live hints.':
     'ここではデモを試せます。実際のページでは Chrome 拡張機能をご利用ください。',
   'That label is gone. Open the relevant menu and refresh.':
@@ -119,9 +119,6 @@ const JA = Object.freeze({
     '項目を押すと解説が開きます。照準アイコンでページ上の位置を確認できます。',
   'On this page': 'ページ内の項目',
   Refresh: '更新',
-  'What’s on this page?': 'このページのボタンを調べる',
-  'Find Japanese controls. Switch on Hints to see translations as you hover.':
-    'ニコニコの画面で日本語の項目を探せます。「ヒント」をオンにして項目にマウスを合わせると、対訳が表示されます。',
   'Scanning…': '検索中…',
   'Find controls': 'ボタンを探す',
   Demo: 'デモ',
