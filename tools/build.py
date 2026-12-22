@@ -8,17 +8,18 @@ def data(rel,mime):
 rd=lambda f:(d/f).read_text(encoding='utf-8')
 header=rd('index.html')
 for icon in ('icons/48.png','icons/128.png'):header=header.replace(icon,data(icon,'image/png'))
-css=rd('ui.css')+'\n'+rd('page.css')
+css=rd('ui.css')+'\n'+rd('page.css')+'\n'+rd('trainer.css')
+header=header.replace('<link rel="stylesheet" href="trainer.css">','')
 header=header.replace('<link rel="stylesheet" href="page.css">','')
 for font in ('fonts/Onest.woff2','fonts/Japanese.woff2'):css=css.replace(font,data(font,'font/woff2'))
 header=header.replace('<link rel="stylesheet" href="ui.css">','<style>'+css+'</style>')
 header=re.sub(r'<script defer.*?</script>','',header)
 reader=rd('ocr/reader.js')
 reader=reader[:reader.index('  const folder')]+'  let queue=Promise.resolve();\n  const recognize = data => window.yomeruRecognize(data);\n'+reader[reader.index('  window.YomeruOCR'):]
-app=rd('app.js')
+app=rd('trainer.js')+'\n;\n'+rd('app.js')
 for f in ('ocr/NOTICES.txt','ocr/TOOLCHAIN.txt','fonts/Onest.txt','fonts/Japanese.txt'):
  app=app.replace('href="'+f+'" target="_blank" rel="noopener"','download="'+f.split('/')[-1]+'" href="'+data(f,'text/plain')+'"')
-scripts=[rd(f) for f in ('terms.js','viewer-terms.js','creator-terms.js','dictionary.js','lessons.js','routes.js','bridge.js','page.js','ja.js','ja-terms.js','ja-lessons.js','ocr/assets.js','ocr/tesseract-core-simd-lstm.js','ocr/engine.js')]+[reader,app]
+scripts=[rd(f) for f in ('terms.js','viewer-terms.js','creator-terms.js','dictionary.js','lessons.js','routes.js','bridge.js','lens.js','page.js','ja.js','ja-terms.js','ja-lessons.js','ocr/assets.js','ocr/tesseract-core-simd-lstm.js','ocr/engine.js')]+[reader,app]
 assert not any('</script' in code.lower() for code in scripts)
 blocks=''.join('<script>'+code+'</script>\n' for code in scripts)
 header=header.replace('</body>',blocks+'</body>')
