@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Yomeru • Niconico guide",
+  "version": "0.1.0",
+  "description": "Read Japanese video controls, look up labels in screenshots and practise common tasks. Offline, English and Russian.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "sidePanel"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Yomeru · ニコニコ動画"
+  },
+  "side_panel": {
+    "default_path": "index.html"
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; object-src 'none'; connect-src 'none'; img-src 'self' blob: data:; style-src 'self'; font-src 'self'; base-uri 'none'"
+  }
+}
