@@ -12,6 +12,8 @@
 
 投稿練習の報告には、Yomeru のバージョン、拡張機能か HTML 版か、表示言語、手順の番号、押したボタンとその結果を書いてください。実際に動画を投稿する必要はありません。
 
+ページ上の翻訳とローマ字の読みは別の機能です。読みの報告には架空の短い例を使い、カーソルを合わせたか、キーボードで移動したか、本文を選択したかを書いてください。表示された読みと期待する読みもあると助かります。
+
 Issue は公開されます。画像は不要です。添付する場合はボタンだけを切り抜き、名前、アイコン、コメント、入力内容、アカウント情報が写らないようにしてください。
 
 ## Contributing in English
@@ -26,6 +28,8 @@ Suggestion　“Вы подписаны” tells me I already follow this creato
 
 For an upload practice issue, include the Yomeru version, edition (extension or HTML), language, step number, button and what happened. Use the sample file. No real upload is needed.
 
+For **Translate page**, include the exact control label and which language you chose. For **Rōmaji for titles**, use a short invented phrase. Include the displayed and expected readings and whether you used hover, keyboard focus or text selection. Mention if the problem appears only after a menu opens or the page updates.
+
 Issues are public. Text alone is fine. If you include an image, crop it to the control itself. Leave out names, avatars, comments, form entries and account details.
 
 ## Как помочь по-русски
@@ -39,6 +43,8 @@ Issues are public. Text alone is fine. If you include an image, crop it to the c
 Предложение　«Вы подписаны» точнее передаёт состояние кнопки в профиле.
 
 Если ошибка в тренажёре, укажи версию Yomeru, где возникла ошибка (расширение или HTML), язык, номер шага, кнопку и результат нажатия. Для проверки хватит учебного файла. Загружать видео на сайт не нужно.
+
+Для ошибки в режиме «Перевод» укажи точную надпись кнопки и язык панели. Для «Ромадзи для названий» придумай короткую фразу, на которой видна ошибка. Приложи получившееся и ожидаемое чтение. Уточни, как вызвал подсказку и менялась ли страница перед этим.
 
 Отчёт будет виден всем. Достаточно текста. Если прикладываешь скриншот, оставь только кнопку. Убери имена, аватары, комментарии, содержимое полей и данные аккаунта.
 
@@ -66,10 +72,36 @@ Add a Japanese explanation under the same key in `extension/ja-terms.js`.
 
 Добавь пояснение на японском под тем же ключом в `extension/ja-terms.js`.
 
+## ページ上の翻訳 · In-page labels · Надписи на странице
+
+[`extension/native-terms.js`](extension/native-terms.js)
+
+```js
+['検索', 'Поиск', 'Search'],
+['動画を投稿する', 'Загрузить видео', 'Upload video', 'どうがをとうこうする'],
+```
+
+ボタンやメニューの表記全体を登録し、ロシア語訳と英訳は各 24 文字以内にしてください。基本辞書にない項目だけ、4 番目にひらがなの読みを入れます。動画タイトル、投稿者名、コメントや入力値は登録しません。
+
+Match a whole control caption. Keep Russian and English labels within 24 characters each. Use the fourth field for a hiragana reading only when the main dictionary lacks the caption. Check for duplicates after normalising width, case and spacing. Keep titles, names, comments, account actions, payments and generic confirmations out of this table.
+
+Добавляй надпись кнопки или меню целиком. Для русского и английского перевода отведено по 24 знака. Четвёртое поле с чтением хираганой понадобится только для надписей, которых нет в основном словаре. Проверь дубли с учётом регистра, ширины символов и пробелов. Пропускай имена, названия роликов, комментарии, операции с аккаунтом, платежи и общие подтверждения.
+
+## ローマ字 · Rōmaji · Чтение латиницей
+
+タイトルや本文の選択範囲の判定は [readings.js](extension/readings.js)、読みの推定は [reading-engine.js](extension/reading-engine.js) にあります。辞書を再生成する場合は MeCab IPADIC のライセンス表記を残してください。
+
+Use [readings.js](extension/readings.js) for hover, focus and selection eligibility. Keep the 160-character limit and exclude editors. The local [reading engine](extension/reading-engine.js) estimates pronunciation. Keep the NAIST and ICOT notices at the start of [native-data.js](extension/native-data.js#L1) when rebuilding the MeCab IPADIC data with [build-lexicon.py](tools/build-lexicon.py). The `--check` option verifies the bundled data offline. Running without options downloads the pinned source archive.
+
+В [readings.js](extension/readings.js) проверяются наведение, фокус и выделение. Сохрани предел в 160 знаков и исключения для полей ввода и редакторов. За примерное чтение отвечает [reading-engine.js](extension/reading-engine.js). При пересборке словаря MeCab IPADIC сохрани уведомления NAIST и ICOT в начале [native-data.js](extension/native-data.js#L1). Команда с `--check` проверяет словарь локально. Без аргументов скрипт скачивает архив исходников.
+
 ## ローカルテスト · Local checks · Локальная проверка
 
 ```sh
-node --test tests/dictionary.test.cjs tests/lessons.test.cjs
+node --test tests/dictionary.test.cjs tests/lessons.test.cjs tests/native-terms.test.cjs
+python tools/build-lexicon.py --check
+python tests/native.py
+python tests/content.py
 ```
 
 [投稿練習](extension/trainer.js)を変更した場合は、[テスト環境](TESTING.md)を準備し、ZIP と HTML を作り直してから両方を確認します。
