@@ -1,6 +1,6 @@
-# Building and testing Yomeru 0.2.0
+# Building and testing Yomeru 0.3.0
 
-[Source ZIP](https://github.com/r314tive/yomeru/releases/download/v0.2.0/Yomeru-source-0.2.0.zip) · [SHA-256](https://github.com/r314tive/yomeru/releases/download/v0.2.0/SHA256SUMS.txt) · [Setup](README.md)
+[Setup](README.md) · [Release files](https://github.com/r314tive/yomeru/releases/tag/v0.3.0)
 
 ## Local build
 
@@ -22,17 +22,29 @@ python -m playwright install chromium
 python tests/browser.py
 python tests/lens.py
 python tests/live.py
+python tests/journeys.py
+python tests/trainer.py
 ```
 
 - **browser.py** loads the unpacked release ZIP in a temporary Chromium profile and checks the panel document, the portable file and the unpacked index with the browser context offline. It verifies all three languages, both themes, the five demo sections, navigation, keyboard controls, all 14 guides, 15 questions, bookmarks, OCR and layouts from 280 to 1280 CSS pixels. Paste and drop use synthetic events.
 - **lens.py** tests recognition of single and repeated controls, nested labels, accessible names, unrecognised and conflicting labels, private areas, keyboard and pointer selection, layout changes, cleanup and repeated starts.
 - **live.py** uses a local HTTP server bound to 127.0.0.1. It allows just that test origin in a temporary copy in place of a physical toolbar click. The real scripting API, isolated document, message sender checks and port cleanup are exercised. Checks include visible highlight pixels, a dynamic menu, language switching, rejection of an unsupported page and disconnect on Escape, tab switch and panel close.
 
-## 0.2.0 scope
+- **journeys.py** exercises seven groups on synthetic screens in a temporary extension. They cover the player, search filters, comments, the library, upload, creator controls and negative cases. Test instrumentation checks for unexpected navigation, file selection, form submission and changes to privacy controls during Pick. No upload or sign-in is required.
+- **live.py** also checks that an open dictionary card and the underlying search result update as the page changes, single-page routing stays connected on a supported page and full reload disconnects.
+- **browser.py** measures text contrast after selecting and hovering a sample control. It checks all 25 controls with live label matching, Escape, guide links and immediate OCR reopen. The contrast threshold is 4.5 to 1 for normal text.
 
-Windows, Chromium 161. 23 Node tests and 1,989 browser assertions in browser.py, including repetitions across modes, languages and widths. The two interaction suites above are counted separately.
+- **trainer.py** completes the practice upload twice per configuration across the packaged extension and the single-file edition, three languages and widths of 280, 380 and 1024 pixels. It covers the wrong file, missing fields, tag syntax, draft recovery, escaping text, visibility, invalid times, review and correction, tag locking, replay without hints, cancellation and reset. The exercise must leave browser storage unchanged and make no external requests.
 
-A real Chrome toolbar gesture and the live Niconico site were not exercised. Site changes, custom controls, restricted pages, sign-in state and membership can alter results. A match is an aid to reading. It is not a guarantee of how an action behaves. For sensitive controls, use List to inspect the translation.
+### Optional checks
+
+Install axe-core 4.10.3 into a local development folder and point the script at its JS file. Use `python tests/accessibility.py path/to/axe.min.js`. The test scans 18 panel states in each language and both themes. Automatic checks do not replace a manual keyboard or screen reader review. Run `python showcase.py` after the build to regenerate the preview images.
+
+## 0.3.0 scope
+
+Windows, Chromium 161. The test matrix includes 24 Node tests. Browser assertions include repetitions across modes, languages and widths. The other suites are counted separately. The optional accessibility test passed 108 scans with axe-core 4.10.3.
+
+A real Chrome toolbar gesture and the live Niconico site were not exercised. Site changes, custom controls, restricted pages, sign-in state and membership can alter results. A match is an aid to reading. It is not a guarantee of how an action behaves. For sensitive controls, use List to inspect the translation. A page listener registered earlier, a custom widget or an editable field can still respond during Pick.
 
 The page adapter matches whole UI labels. It does not interpret text painted into a video or canvas, embedded frames or closed shadow trees. OCR accuracy depends on crop quality. Small type, vertical text and partial characters can lead to missing or incorrect matches.
 

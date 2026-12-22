@@ -1,4 +1,6 @@
-# Yomeru の辞書に協力する
+# Yomeru · よめる
+
+## 日本語での報告
 
 ニコニコで見かけたボタンの表記や読み方、英訳・ロシア語訳で気になるところがあれば、[Issues](https://github.com/r314tive/yomeru/issues) で同じ報告がないか確認してから **New issue** を選んでください。日本語だけで大丈夫です。訳が思いつかなくても、どの画面で何をするボタンか分かると助かります。
 
@@ -7,6 +9,8 @@
 場所　PC 版の投稿者プロフィール、名前の横  
 気になった点　ロシア語の「Мои подписки」だと、一覧を開くボタンに見えます。  
 提案　ここではすでにフォローしていることを示すので、「Вы подписаны」のほうが自然です。
+
+投稿練習の報告には、Yomeru のバージョン、拡張機能か HTML 版か、表示言語、手順の番号、押したボタンとその結果を書いてください。実際に動画を投稿する必要はありません。
 
 Issue は公開されます。画像は不要です。添付する場合はボタンだけを切り抜き、名前、アイコン、コメント、入力内容、アカウント情報が写らないようにしてください。
 
@@ -20,6 +24,8 @@ Where　Desktop, next to a creator’s name on their profile
 Problem　The Russian “Мои подписки” sounds like a link to a list.  
 Suggestion　“Вы подписаны” tells me I already follow this creator.
 
+For an upload practice issue, include the Yomeru version, edition (extension or HTML), language, step number, button and what happened. Use the sample file. No real upload is needed.
+
 Issues are public. Text alone is fine. If you include an image, crop it to the control itself. Leave out names, avatars, comments, form entries and account details.
 
 ## Как помочь по-русски
@@ -31,6 +37,8 @@ Issues are public. Text alone is fine. If you include an image, crop it to the c
 Где видно　На компьютере, рядом с именем в профиле автора  
 Что смутило　«Мои подписки» звучит как переход к списку.  
 Предложение　«Вы подписаны» точнее передаёт состояние кнопки в профиле.
+
+Если ошибка в тренажёре, укажи версию Yomeru, где возникла ошибка (расширение или HTML), язык, номер шага, кнопку и результат нажатия. Для проверки хватит учебного файла. Загружать видео на сайт не нужно.
 
 Отчёт будет виден всем. Достаточно текста. Если прикладываешь скриншот, оставь только кнопку. Убери имена, аватары, комментарии, содержимое полей и данные аккаунта.
 
@@ -58,8 +66,19 @@ Add a Japanese explanation under the same key in `extension/ja-terms.js`.
 
 Добавь пояснение на японском под тем же ключом в `extension/ja-terms.js`.
 
-ローカルテスト · Local checks · Локальная проверка
+## ローカルテスト · Local checks · Локальная проверка
 
 ```sh
 node --test tests/dictionary.test.cjs tests/lessons.test.cjs
+```
+
+[投稿練習](extension/trainer.js)を変更した場合は、[テスト環境](TESTING.md)を準備し、ZIP と HTML を作り直してから両方を確認します。
+
+For changes to [upload practice](extension/trainer.js), follow [test setup](TESTING.md), then rebuild and check both editions.
+
+После правок [тренажёра](extension/trainer.js) подготовь [окружение](TESTING.md), заново собери ZIP и HTML и проверь оба варианта.
+
+```sh
+python tools/build.py
+python tests/trainer.py
 ```
